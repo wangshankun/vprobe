@@ -1,23 +1,19 @@
 # VProbe
 
-用一条命令在同一张 GPU 上依次评测 **Wan2.1 文生视频**和 **Qwen2.5-VL 图文问答**。VProbe 负责启动本机 SGLang、预热、测试和释放模型，最后生成一页中文 HTML 和一份可用于回归对比的 JSON。
-
-[浏览 H100 实测样例](examples/README.md) · [离线 HTML](examples/sglang-h100/report.html) · [结构化结果](examples/sglang-h100/report.json) · [配置文件](configs/)
-
 ## 两类模型，四项能力
 
 | 分析工具 | 功能 | 评测内容 | 示例 |
 | --- | --- | --- | --- |
-| 开源视觉模型自动化分析工具 | 快速精度检测工具 | Wan2.1-T2V-1.3B 生成视频，评估图文匹配度、帧间一致性和运动强度，可逐条播放复核 | [视频质量](examples/README.md#wan-quality) |
+| 开源视觉模型自动化分析工具 | 快速精度检测工具 | 以Wan2.1-T2V-1.3B为例子 生成视频，评估图文匹配度、帧间一致性和运动强度，可逐条播放复核 | [视频质量](examples/README.md#wan-quality) |
 | 开源视觉模型自动化分析工具 | 快速性能调试工具 | 文本编码、DiT 去噪、逐步耗时、VAE 解码、视频保存和批量吞吐，定位耗时最高的算子与 GPU Kernel | [视频耗时与瓶颈](examples/README.md#wan-performance) |
-| 开源多模态模型自动化分析工具 | 快速精度检测工具 | Qwen2.5-VL-7B-Instruct 回答 POPE 问题，统计正确率、精确率、召回率、F1、幻觉率和无效回答，展示错题 | [问答得分](examples/README.md#qwen-quality) |
+| 开源多模态模型自动化分析工具 | 快速精度检测工具 | 以Qwen2.5-VL-7B-Instruct为例子 回答 POPE 问题，统计正确率、精确率、召回率、F1、幻觉率和无效回答，展示错题 | [问答得分](examples/README.md#qwen-quality) |
 | 开源多模态模型自动化分析工具 | 快速性能调试工具 | 统计首 Token 延迟、逐 Token 耗时、排队时间、预填充与解码耗时，比较并发吞吐和算子排名 | [并发与吞吐](examples/README.md#qwen-performance) |
 
 默认同时执行精度检测、性能测试和资源监控。加上 `--profile` 会为每个模型另跑一次代表性请求，输出 CPU 算子与 GPU Kernel 各自的 Top 10 和 Trace。两种模型都支持历史对比、瓶颈提示及调优建议。
 
-## 先看报告
+## 查看示例报告
 
-以下是单张 NVIDIA H100 80GB 的实测数据。在 GitHub 上打开 [HTML 报告](examples/sglang-h100/report.html)，点击 **Download raw file**，用浏览器打开下载的文件。4 条视频、48 道问答的图片预览、资源曲线和算子排名均可离线查看。要使用页内的 JSON 链接，请将 [report.json](examples/sglang-h100/report.json) 放在同一目录。
+以下是 NVIDIA H100 80GB 的实测数据。在 GitHub 上打开 [HTML 报告](examples/sglang-h100/report.html)，点击 **Download raw file**，用浏览器打开下载的文件。4 条视频、48 道问答的图片预览、资源曲线和算子排名均可离线查看。要使用页内的 JSON 链接，请将 [report.json](examples/sglang-h100/report.json) 放在同一目录。
 
 | 实测任务 | 质量或正确率 | 平均推理延迟 | 整卡采样显存峰值 | 最耗时阶段 |
 | --- | --- | ---: | ---: | --- |
