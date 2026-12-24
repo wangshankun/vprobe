@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vprobe"
+version = "0.1.0"
+description = "Local evaluation and profiling for SGLang vision workloads"
+requires-python = ">=3.11"
+dependencies = ["PyYAML", "requests", "psutil", "nvidia-ml-py", "prometheus-client", "numpy", "pillow", "jinja2", "imageio", "imageio-ffmpeg", "opencv-python-headless", "safetensors", "accelerate", "ftfy", "ijson"]
+
+[project.scripts]
+vprobe = "vprobe.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["vprobe*"]
+
+[tool.setuptools.package-data]
+"vprobe.report" = ["*.html"]
+
+[tool.ruff]
+line-length = 105

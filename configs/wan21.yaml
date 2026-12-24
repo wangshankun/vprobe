@@ -1,0 +1,12 @@
+path: /data/nvme1/models/Wan2.1-T2V-1.3B-Diffusers
+manifest: ../datasets/vbench-mini/manifest.json
+clip: /data/nvme1/models/lightx2v_hf/lightx2v/Encoders
+seed: 42
+width: 832
+height: 480
+num_frames: 81
+fps: 16
+num_inference_steps: 50
+guidance_scale: 3.0
+batches: [1, 2]
+probe_steps: 8
