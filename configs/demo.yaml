@@ -1,5 +1,0 @@
-models: [wan21, qwen25vl]
-# Physical NVIDIA device index unless CUDA_VISIBLE_DEVICES is already set
-device: 0
-sample_interval: 0.2
-timeout: 3600

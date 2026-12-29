@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="vprobe-run" content="20261222-041211-198595">
+<meta name="description" content="VProbe 实测报告 · H100 80GB 上的 Wan2.1 与 Qwen2.5-VL。查看视频、问答、延迟、资源曲线和算子分析。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 38'%3E%3Cpath fill='%238c86ff' d='M0 3h10l13 25-5 9z'/%3E%3Cpath fill='%2332cbb5' d='M20 37 38 3H28L15 28z'/%3E%3C/svg%3E">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VProbe · 视觉与多模态推理评测 · 20261222-041211-198595</title>
+<style>:root{--ink:#131d35;--muted:#596781;--rule:#dfe5ef;--paper:#f3f5f9;--accent:#5b4ad6;--tint:#f1efff;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--shadow:0 3px 6px #182e5204,0 14px 40px -28px #142e5d30}
+*{box-sizing:border-box}
+html{scroll-padding-top:88px}
+body{margin:0;color:var(--ink);background:var(--paper);font:14px/1.65 Inter,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,dl,dd,figure{margin:0}
+h1,h2,h3,h4{line-height:1.3;letter-spacing:-.025em}
+h2{font-size:23px}h3{font-size:19px}h4{font-size:16px;margin:30px 0 10px}
+a{color:var(--accent);text-decoration:none;font-weight:600}
+a:hover,summary:hover{color:#2834af;text-decoration:underline;text-underline-offset:4px}
+a:focus-visible,button:focus-visible,summary:focus-visible,.canvas:focus-visible{outline:3px solid #739cff;outline-offset:4px}
+button{font:inherit;cursor:pointer}summary{cursor:pointer}
+[hidden],.brief{display:none!important}
+.wrap{width:min(1180px,91%);margin:auto}
+.line,.identity,.brandline,.meta,.brand,.eyebrow,.actions,.jump,.links,.split,.foot a,nav a,nav button,figcaption,.axis{display:flex;align-items:center;gap:12px}
+.line,figcaption,.axis{justify-content:space-between}
+.line{flex-wrap:wrap}
+.mono,.eyebrow{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.eyebrow{text-transform:uppercase;letter-spacing:.15em;font-weight:600;font-size:11px;color:var(--accent)}
+.mast{background:radial-gradient(ellipse at 76% 115%,#16466544,transparent 50%),linear-gradient(111deg,#0b1124 8%,#141b38 61%,#0c1c35);color:white;overflow:hidden}
+.mast .wrap{position:relative;padding:23px 0 47px}
+.wave{position:absolute;right:-11%;width:73%;top:6%;height:100%;pointer-events:none}
+.brandline,.title{position:relative}
+.brandline{gap:20px}
+.brand{font:bold 24px/1 Arial,sans-serif;letter-spacing:-.9px;gap:8px}
+.brandline .eyebrow{color:#a7b4d1;font-size:11px}
+.division{width:1px;height:17px;background:#ffffff40}
+.run{margin-left:auto;font-size:11px;letter-spacing:.08em;color:#c2cfe6}
+.title{padding-top:45px;pointer-events:none}
+.title .eyebrow{color:#88eee1;font-weight:500;gap:10px;letter-spacing:.2em}
+.title .eyebrow i{width:21px;height:1px;background:currentColor}
+.title h1{font-size:clamp(31px,3.35vw,48px);letter-spacing:.015em;margin:10px 0 18px;font-weight:680}
+.meta{color:#c6d1e5;flex-wrap:wrap;font-size:13px;gap:0;letter-spacing:.015em}
+.meta span{margin-right:16px;display:inline-flex;align-items:center;gap:16px}
+.meta span:after{content:"";width:3px;height:3px;border-radius:100%;background:#828faa}
+nav{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--rule);background:#fffffffb;box-shadow:0 1px 9px #31437504}
+.jump{gap:32px}
+nav a,nav button{font-size:14px;gap:7px;color:#57647a;font-weight:600}
+.jump a{padding:18px 0;position:relative}
+.jump a.active:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;background:currentColor}
+.jump a.active,nav a:hover{color:#5641ce;text-decoration:none}
+.actions{gap:22px}
+.actions button{border:1px solid #cfd6e2;padding:6px 13px;border-radius:7px;background:white;color:var(--ink);font-size:13px}
+.actions button:hover{background:#f3f3ff}
+.dashboard,.plots,.media{display:grid;gap:20px}
+.dashboard{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));padding-top:30px}
+.qwen25vl{--accent:#007c72;--tint:#e4f7f3}
+.panel,.sheet{background:white;border:1px solid var(--rule);border-radius:16px;box-shadow:var(--shadow);min-width:0}
+.panel{padding:25px 27px 0;display:flex;flex-direction:column}
+.head{gap:8px}
+.identity{gap:13px;min-width:0}
+.identity h2{font-size:21px;margin-top:3px}
+.identity h2 a{color:inherit}
+.identity .eyebrow{font-size:10px;letter-spacing:.14em}
+.model-icon{width:44px;height:44px;color:var(--accent);background:var(--tint);border-radius:12px;padding:9px;flex-shrink:0}
+.status{font-size:12px;font-weight:550;color:#107763;display:inline-flex;align-items:center;gap:7px}
+.status:before,.split i{content:"";background:#14a388;width:7px;height:7px;border-radius:50%;display:inline-block}
+.status.bad,.negative{color:#b5392a}.bad:before{background:#cb4732}.status.caution{color:#855615}.caution:before{background:#da9403}
+.good{color:#00745f}
+.summary,.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:26px 0 22px}
+.summary div+div{border-left:1px solid var(--rule);padding-left:clamp(14px,2vw,32px)}
+dt{font-size:13px;color:var(--muted)}
+dd{font-size:clamp(24px,2.28vw,34px);font-weight:650;letter-spacing:-.04em;line-height:1.25;margin-top:5px}
+dd small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.summary div:first-child dd,.stats div:first-child dd{color:var(--accent)}
+.split{gap:9px;font-size:13px;font-weight:550}
+.split b{color:var(--accent)}
+.split small{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
+.split i{background:var(--accent);margin-right:7px;border-radius:2px}
+.meter{height:7px;flex:1;border-radius:10px;background:#edf0f6;overflow:hidden}
+.panel .meter{flex:none;margin:9px 0 14px;height:8px}
+.meter i{display:block;background:var(--accent);height:100%;border-radius:inherit}
+.takeaway{font-size:13px;color:#40506a;margin-bottom:19px}
+.foot{border-top:1px solid var(--rule);margin-top:auto;padding:15px 0;font-size:13px;color:var(--muted)}
+.foot>div{display:flex;align-items:center;gap:18px}.foot a{gap:5px}
+.chapter{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin:44px 0 18px;flex-wrap:wrap}
+.chapter h2{font-size:28px;letter-spacing:-.045em;margin-top:5px}
+.links{gap:20px;flex-wrap:wrap;padding-bottom:4px}
+.links a{font-size:13px;color:#41516c}
+.links a:hover{color:var(--accent)}
+.sheet{margin-bottom:16px;padding:clamp(20px,2.3vw,32px)}
+.hint{font-size:13px;color:var(--muted)}
+p.hint{margin:9px 0 0}
+.stats{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));border-block:1px solid var(--rule);margin:20px 0;gap:20px;padding:18px 0}
+.stats dd{font-size:23px;overflow-wrap:anywhere}
+.media{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px;margin:16px 0}
+.case{border-radius:11px;border:1px solid var(--rule);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.case img,.case video{display:block;width:100%;aspect-ratio:26/15;object-fit:contain;background:#10182b}
+.caption{padding:14px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;flex:1;overflow-wrap:anywhere}
+.caption b{color:var(--ink)}.caption .good{color:#00745f}.caption .negative{color:#b5392a}
+.caption p{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:12px;line-height:1.45;flex:1}
+.caption .line{padding:1px 0}
+.caption .line+p{margin-top:7px}
+.answers summary,.config summary,.more{color:var(--accent);font-weight:600;font-size:13px;padding:4px 0}
+.count{background:#faeee8;color:#ae4629;border-radius:6px;font-size:13px;padding:2px 7px;margin-left:6px}
+.config{margin:18px 0 24px}
+pre{border-radius:10px;overflow:auto;padding:24px;background:#111a32;color:#d2def4;font:13px/1.7 var(--mono)}
+.scroll{overflow:auto;margin:16px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{white-space:nowrap;padding:11px 14px;text-align:right;border-bottom:1px solid #e7ebf2}
+th{background:#f5f7fa;color:var(--muted);font-weight:550}
+td:first-child,th:first-child,.rank :is(td,th):nth-child(2){text-align:left}
+tbody tr:hover{background:#f9fafc}
+.rank :is(td,th):nth-child(2){white-space:normal;overflow-wrap:anywhere;min-width:230px;max-width:480px}
+.rank td:nth-child(2){font:12px/1.55 var(--mono)}
+.signature summary{color:var(--accent)}
+.signature code{display:block;margin-top:10px;background:#f6f8fb;padding:12px;border-radius:6px;white-space:pre-wrap}
+.barcell{min-width:125px;position:relative}
+.barcell i{background:var(--tint);position:absolute;left:0;top:20%;height:60%;border-left:2px solid var(--accent);border-radius:0 4px 4px 0}
+.barcell b{position:relative;color:var(--ink)}
+.stage-list{padding-top:14px;display:grid;gap:10px}
+.stage{display:grid;grid-template-columns:148px 1fr 125px 70px;align-items:center;gap:12px;font-size:13px}
+.stage b,.stage strong{text-align:right;font-weight:550}
+.stage strong{color:var(--accent)}
+.advice,.warn,.notice{margin-top:20px;padding:15px 19px;border-radius:9px;background:var(--tint);color:#253754;overflow-wrap:anywhere}
+.advice b{color:var(--accent)}
+.advice ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.advice li+li{margin-top:4px}
+.warn,.notice{color:#88401d;background:#fff3e9}
+.track{display:flex;gap:1px;height:8px;margin:16px 0}
+.track i{background:#c7cedd;border-radius:2px}
+.track i[data-phase=inference]{background:#16a288}
+.track i[data-phase^=loadtest]{background:#6170ec}
+.plots{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.plot{border:1px solid var(--rule);padding:15px 18px 11px;border-radius:10px}
+.stage-list+.plot{margin-top:22px}
+.plots .plot:last-child:nth-child(odd){grid-column:1/-1}
+figcaption,.axis{font-size:12px;color:var(--muted)}
+figcaption b{color:var(--ink);font-size:13px}
+figcaption strong{color:var(--accent)}
+.canvas{position:relative;margin:10px 0 3px;cursor:crosshair;touch-action:pan-y}
+.canvas svg{display:block;width:100%;height:112px;overflow:visible}
+.canvas polyline{fill:none;stroke:var(--accent);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.canvas polygon{fill:var(--accent);opacity:.095}
+.guides{stroke:#c7d0e4;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.canvas i{position:absolute;top:0;bottom:0;width:1px;background:var(--accent);pointer-events:none}
+.canvas output{position:absolute;top:15%;transform:translateX(-50%);background:#13203b;color:white;border-radius:5px;padding:4px 9px;font:12px/1.6 var(--mono);white-space:nowrap;pointer-events:none}
+#env{margin-top:40px}
+#env h2{margin-top:5px}
+#env .stats{border-bottom:0;padding-bottom:0;margin-bottom:0;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+#env dd{font:13px/1.5 var(--mono)}
+footer{padding:14px 0 40px;color:var(--muted);font-size:12px}
+
+@media(max-width:990px){
+ .title{padding-top:32px}.title h1{font-size:32px}
+ .wave{right:-17%;width:72%;opacity:.7}
+ .dashboard{grid-template-columns:1fr}
+ .media{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .jump{gap:18px}.actions{gap:14px}.jump a{font-size:13px}
+ .stats{grid-template-columns:repeat(3,1fr)}
+ .plots{grid-template-columns:1fr}
+}
+@media(max-width:710px){
+ html{scroll-padding-top:112px}.wrap{width:92%}
+ .mast .wrap{padding:18px 0 26px}
+ .wave{width:96%;right:-53%;opacity:.37;top:-5%}
+ .brand{font-size:21px;gap:4px}.brand svg{width:29px;height:26px}
+ .brandline{gap:9px}.brandline .eyebrow,.division{display:none}
+ .run{font-size:10px;letter-spacing:0}
+ .title h1{font-size:clamp(23px,6vw,32px);margin:9px 0 12px}
+ .title .eyebrow{font-size:10px}.title{padding-top:27px}
+ .meta{font-size:12px}.meta time{width:100%}
+ .meta span+span:after{display:none}.meta span{gap:8px;margin-right:9px}
+ nav .line{gap:0}.jump{width:100%;justify-content:space-between;gap:5px}
+ .jump a{padding:11px 0;font-size:12px}
+ .actions{width:100%;justify-content:flex-end;border-top:1px solid var(--rule);gap:20px}
+ .actions button,.actions a{padding:7px 0;border:none;font-size:12px}
+ .dashboard{padding-top:17px;gap:15px}
+ .panel{padding:18px 15px 0}.model-icon{width:34px;height:34px;padding:7px}
+ .identity{gap:8px}.identity h2{font-size:16px}
+ .identity .eyebrow{font-size:8px;letter-spacing:.04em}
+ .summary{margin:21px 0 17px;grid-template-columns:.95fr 1.08fr 1fr}
+ .summary div+div{padding-left:10px}
+ .summary dd{font-size:clamp(18px,5.2vw,24px);white-space:nowrap;letter-spacing:-.05em}
+ dt,.summary dd small,.split small{font-size:11px}
+ .takeaway,.foot,.links a,.hint{font-size:12px}
+ .foot{gap:6px}.foot>div{gap:8px}.foot a{gap:1px}
+ .chapter{margin:26px 0 12px;gap:9px}.chapter h2{font-size:23px}
+ .links{gap:10px}.stats{grid-template-columns:repeat(2,1fr);gap:14px}
+ .stats dd{font-size:19px}.quality .line,.stage{gap:6px}
+ .stage{grid-template-columns:1fr 100px 54px;font-size:12px}
+ .stage .meter{grid-column:1/-1;grid-row:2;height:5px}
+ .sheet{padding:17px 14px}h3{font-size:17px}
+ .media{grid-template-columns:1fr}
+ .plot{padding:12px}.status{font-size:11px}
+ .actions button svg{width:15px}
+ .rank :is(td,th):nth-child(2){min-width:185px}
+ th,td{padding:9px}
+ footer.line{display:block}
+}
+@page{size:A4;margin:0}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:#fff;font-size:10pt}
+ .wrap{width:89%}
+ nav,.report-body,.foot,.panel .more,footer a{display:none!important}
+ .brief{display:block!important}
+ .mast .wrap{padding:23px 0 26px}.brand{font-size:20px}.brand svg{width:31px;height:28px}
+ .brandline .eyebrow,.run,.title .eyebrow{font-size:9px}
+ .title{padding-top:24px}.title h1{font-size:29px;line-height:1.35;margin:7px 0 12px}
+ .wave{width:68%;right:-16%;top:8%;opacity:.80}
+ .meta{font-size:11px}
+ .dashboard{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:24px;gap:14px}
+ .panel{padding:17px;border-radius:11px;box-shadow:none;break-inside:avoid}
+ .head{gap:6px}.identity{gap:9px}.identity .eyebrow{font-size:8px;letter-spacing:.1em}
+ .identity h2{font-size:16px}.model-icon{width:32px;height:32px;padding:5px;border-radius:7px}
+ .status{font-size:10px}.summary{margin:18px 0}
+ .summary div+div{padding-left:10px}.summary dt,.split small{font-size:10px}
+ .summary dd{font-size:19px;margin-top:4px;white-space:nowrap}.summary dd small{font-size:10px}
+ .panel .meter{height:5px}.split{font-size:11px}
+ .takeaway{font-size:11px;margin:0;line-height:1.75}
+ .brief h2{font-size:17px;margin:22px 0 11px}
+ .brief h2 small{font:10px var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+ .brief section{break-inside:avoid;padding:13px 0 12px;border-top:1px solid var(--rule)}
+ .brief h3{color:var(--accent);font-size:15px;margin:0 0 7px}
+ .brief h3 span{float:right;font-size:11px;color:var(--muted);font-weight:400}
+ .brief p{font-size:12px;line-height:1.72;margin:3px 0;color:#34435b}
+ .decision b{color:var(--accent);margin-right:9px}
+ .stack{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:12px;background:var(--paper);padding:10px 14px;font:10px/1.8 var(--mono);color:#374767;white-space:normal;overflow-wrap:anywhere}
+ footer.line{font-size:10px;padding:16px 0;margin-top:20px;border-top:1px solid var(--rule)}
+}</style>
+</head>
+<body id="top">
+
+
+
+
+
+
+
+<header class="mast">
+  <div class="wrap">
+    
+<svg class="wave" viewBox="0 0 850 294" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="silk">
+      <stop stop-color="#7365ff" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#806eff"/>
+      <stop offset=".55" stop-color="#89a7ff"/>
+      <stop offset=".82" stop-color="#67ffe5"/>
+      <stop offset="1" stop-color="#3ebacf" stop-opacity=".22"/>
+    </linearGradient>
+    <pattern id="dots" width="21" height="21" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".85" fill="#9ebafa" fill-opacity=".28"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dots)" d="M90 4h750v289H90z"/>
+  <g stroke="url(#silk)" stroke-width=".95">
+  
+    <path opacity="0.38" d="M-20 203
+      C 125 205.0 215 43.0 346 168.0
+      S 494.0125.0 653.0 84.0
+      Q 786 254.0 890 149.0"/>
+  
+    <path opacity="0.388" d="M-20 204
+      C 125 202.7 215 46.7 346 168.95
+      S 495.6128.6 654.1 85.95
+      Q 786 251.5 890 147.45"/>
+  
+    <path opacity="0.396" d="M-20 205
+      C 125 200.4 215 50.4 346 169.9
+      S 497.2132.2 655.2 87.9
+      Q 786 249.0 890 145.9"/>
+  
+    <path opacity="0.404" d="M-20 206
+      C 125 198.1 215 54.1 346 170.85
+      S 498.8135.8 656.3 89.85
+      Q 786 246.5 890 144.35"/>
+  
+    <path opacity="0.41200000000000003" d="M-20 207
+      C 125 195.8 215 57.8 346 171.8
+      S 500.4139.4 657.4 91.8
+      Q 786 244.0 890 142.8"/>
+  
+    <path opacity="0.42" d="M-20 208
+      C 125 193.5 215 61.5 346 172.75
+      S 502.0143.0 658.5 93.75
+      Q 786 241.5 890 141.25"/>
+  
+    <path opacity="0.428" d="M-20 209
+      C 125 191.2 215 65.2 346 173.7
+      S 503.6146.6 659.6 95.7
+      Q 786 239.0 890 139.7"/>
+  
+    <path opacity="0.436" d="M-20 210
+      C 125 188.9 215 68.9 346 174.65
+      S 505.2150.2 660.7 97.65
+      Q 786 236.5 890 138.15"/>
+  
+    <path opacity="0.444" d="M-20 211
+      C 125 186.6 215 72.6 346 175.6
+      S 506.8153.8 661.8 99.6
+      Q 786 234.0 890 136.6"/>
+  
+    <path opacity="0.452" d="M-20 212
+      C 125 184.3 215 76.30000000000001 346 176.55
+      S 508.4157.4 662.9 101.55
+      Q 786 231.5 890 135.05"/>
+  
+    <path opacity="0.46" d="M-20 213
+      C 125 182.0 215 80.0 346 177.5
+      S 510.0161.0 664.0 103.5
+      Q 786 229.0 890 133.5"/>
+  
+    <path opacity="0.46799999999999997" d="M-20 214
+      C 125 179.7 215 83.7 346 178.45
+      S 511.6164.6 665.1 105.45
+      Q 786 226.5 890 131.95"/>
+  
+    <path opacity="0.476" d="M-20 215
+      C 125 177.4 215 87.4 346 179.4
+      S 513.2168.2 666.2 107.4
+      Q 786 224.0 890 130.4"/>
+  
+    <path opacity="0.484" d="M-20 216
+      C 125 175.1 215 91.1 346 180.35
+      S 514.8171.8 667.3 109.35
+      Q 786 221.5 890 128.85"/>
+  
+    <path opacity="0.492" d="M-20 217
+      C 125 172.8 215 94.80000000000001 346 181.3
+      S 516.4175.4 668.4 111.3
+      Q 786 219.0 890 127.3"/>
+  
+    <path opacity="0.5" d="M-20 218
+      C 125 170.5 215 98.5 346 182.25
+      S 518.0179.0 669.5 113.25
+      Q 786 216.5 890 125.75"/>
+  
+    <path opacity="0.508" d="M-20 219
+      C 125 168.2 215 102.2 346 183.2
+      S 519.6182.6 670.6 115.2
+      Q 786 214.0 890 124.2"/>
+  
+    <path opacity="0.516" d="M-20 220
+      C 125 165.9 215 105.9 346 184.15
+      S 521.2186.2 671.7 117.15
+      Q 786 211.5 890 122.65"/>
+  
+    <path opacity="0.524" d="M-20 221
+      C 125 163.6 215 109.60000000000001 346 185.1
+      S 522.8189.8 672.8 119.1
+      Q 786 209.0 890 121.1"/>
+  
+    <path opacity="0.532" d="M-20 222
+      C 125 161.3 215 113.3 346 186.05
+      S 524.4193.4 673.9 121.05
+      Q 786 206.5 890 119.55"/>
+  
+    <path opacity="0.54" d="M-20 223
+      C 125 159.0 215 117.0 346 187.0
+      S 526.0197.0 675.0 123.0
+      Q 786 204.0 890 118.0"/>
+  
+    <path opacity="0.548" d="M-20 224
+      C 125 156.7 215 120.7 346 187.95
+      S 527.6200.60000000000002 676.1 124.94999999999999
+      Q 786 201.5 890 116.44999999999999"/>
+  
+    <path opacity="0.556" d="M-20 225
+      C 125 154.4 215 124.4 346 188.9
+      S 529.2204.2 677.2 126.9
+      Q 786 199.0 890 114.9"/>
+  
+    <path opacity="0.5640000000000001" d="M-20 226
+      C 125 152.1 215 128.10000000000002 346 189.85
+      S 530.8207.8 678.3 128.85
+      Q 786 196.5 890 113.35"/>
+  
+    <path opacity="0.5720000000000001" d="M-20 227
+      C 125 149.8 215 131.8 346 190.8
+      S 532.4211.4 679.4 130.8
+      Q 786 194.0 890 111.8"/>
+  
+    <path opacity="0.5800000000000001" d="M-20 228
+      C 125 147.5 215 135.5 346 191.75
+      S 534.0215.0 680.5 132.75
+      Q 786 191.5 890 110.25"/>
+  
+    <path opacity="0.588" d="M-20 229
+      C 125 145.2 215 139.2 346 192.7
+      S 535.6218.60000000000002 681.6 134.7
+      Q 786 189.0 890 108.69999999999999"/>
+  
+    <path opacity="0.596" d="M-20 230
+      C 125 142.9 215 142.9 346 193.65
+      S 537.2222.2 682.7 136.65
+      Q 786 186.5 890 107.15"/>
+  
+    <path opacity="0.604" d="M-20 231
+      C 125 140.60000000000002 215 146.60000000000002 346 194.6
+      S 538.8225.8 683.8 138.6
+      Q 786 184.0 890 105.6"/>
+  
+    <path opacity="0.612" d="M-20 232
+      C 125 138.3 215 150.3 346 195.55
+      S 540.4229.4 684.9 140.55
+      Q 786 181.5 890 104.05"/>
+  
+    <path opacity="0.62" d="M-20 233
+      C 125 136.0 215 154.0 346 196.5
+      S 542.0233.0 686.0 142.5
+      Q 786 179.0 890 102.5"/>
+  
+    <path opacity="0.628" d="M-20 234
+      C 125 133.7 215 157.7 346 197.45
+      S 543.6236.60000000000002 687.1 144.45
+      Q 786 176.5 890 100.94999999999999"/>
+  
+    <path opacity="0.636" d="M-20 235
+      C 125 131.4 215 161.4 346 198.4
+      S 545.2240.2 688.2 146.4
+      Q 786 174.0 890 99.4"/>
+  
+    <path opacity="0.644" d="M-20 236
+      C 125 129.10000000000002 215 165.10000000000002 346 199.35
+      S 546.8243.8 689.3 148.35
+      Q 786 171.5 890 97.85"/>
+  
+    <path opacity="0.652" d="M-20 237
+      C 125 126.80000000000001 215 168.8 346 200.3
+      S 548.4247.4 690.4 150.3
+      Q 786 169.0 890 96.3"/>
+  
+    <path opacity="0.66" d="M-20 238
+      C 125 124.5 215 172.5 346 201.25
+      S 550.0251.0 691.5 152.25
+      Q 786 166.5 890 94.75"/>
+  
+    <path opacity="0.6679999999999999" d="M-20 239
+      C 125 122.2 215 176.20000000000002 346 202.2
+      S 551.6254.6 692.6 154.2
+      Q 786 164.0 890 93.19999999999999"/>
+  
+    <path opacity="0.6759999999999999" d="M-20 240
+      C 125 119.9 215 179.9 346 203.15
+      S 553.2258.20000000000005 693.7 156.14999999999998
+      Q 786 161.5 890 91.65"/>
+  
+    <path opacity="0.6839999999999999" d="M-20 241
+      C 125 117.60000000000001 215 183.6 346 204.1
+      S 554.8261.8 694.8 158.1
+      Q 786 159.0 890 90.1"/>
+  
+    <path opacity="0.692" d="M-20 242
+      C 125 115.30000000000001 215 187.3 346 205.05
+      S 556.4265.4 695.9 160.05
+      Q 786 156.5 890 88.55"/>
+  
+    <path opacity="0.7" d="M-20 243
+      C 125 113.0 215 191.0 346 206.0
+      S 558.0269.0 697.0 162.0
+      Q 786 154.0 890 87.0"/>
+  
+    <path opacity="0.708" d="M-20 244
+      C 125 110.7 215 194.70000000000002 346 206.95
+      S 559.6272.6 698.1 163.95
+      Q 786 151.5 890 85.44999999999999"/>
+  
+    <path opacity="0.716" d="M-20 245
+      C 125 108.4 215 198.4 346 207.9
+      S 561.2276.20000000000005 699.2 165.89999999999998
+      Q 786 149.0 890 83.89999999999999"/>
+  
+    <path opacity="0.724" d="M-20 246
+      C 125 106.10000000000001 215 202.1 346 208.85
+      S 562.8279.8 700.3 167.85
+      Q 786 146.5 890 82.35"/>
+  
+    <path opacity="0.732" d="M-20 247
+      C 125 103.80000000000001 215 205.8 346 209.8
+      S 564.4283.4 701.4 169.8
+      Q 786 144.0 890 80.8"/>
+  
+    <path opacity="0.74" d="M-20 248
+      C 125 101.50000000000001 215 209.5 346 210.75
+      S 566.0287.0 702.5 171.75
+      Q 786 141.5 890 79.25"/>
+  
+    <path opacity="0.748" d="M-20 249
+      C 125 99.2 215 213.20000000000002 346 211.7
+      S 567.6290.6 703.6 173.7
+      Q 786 139.0 890 77.7"/>
+  
+    <path opacity="0.756" d="M-20 250
+      C 125 96.9 215 216.9 346 212.65
+      S 569.2294.20000000000005 704.7 175.64999999999998
+      Q 786 136.5 890 76.14999999999999"/>
+  
+    <path opacity="0.764" d="M-20 251
+      C 125 94.60000000000001 215 220.60000000000002 346 213.6
+      S 570.8297.8 705.8 177.6
+      Q 786 134.0 890 74.6"/>
+  
+    <path opacity="0.772" d="M-20 252
+      C 125 92.30000000000001 215 224.3 346 214.55
+      S 572.4301.4 706.9 179.55
+      Q 786 131.5 890 73.05"/>
+  
+    <path opacity="0.78" d="M-20 253
+      C 125 90.00000000000001 215 228.0 346 215.5
+      S 574.0305.0 708.0 181.5
+      Q 786 129.0 890 71.5"/>
+  
+    <path opacity="0.788" d="M-20 254
+      C 125 87.7 215 231.70000000000002 346 216.45
+      S 575.6308.6 709.1 183.45
+      Q 786 126.5 890 69.95"/>
+  
+    <path opacity="0.796" d="M-20 255
+      C 125 85.4 215 235.4 346 217.4
+      S 577.2312.20000000000005 710.2 185.39999999999998
+      Q 786 124.0 890 68.39999999999999"/>
+  
+    <path opacity="0.804" d="M-20 256
+      C 125 83.10000000000001 215 239.10000000000002 346 218.35
+      S 578.8315.8 711.3 187.35
+      Q 786 121.5 890 66.85"/>
+  
+    <path opacity="0.812" d="M-20 257
+      C 125 80.80000000000001 215 242.8 346 219.3
+      S 580.4319.4 712.4 189.3
+      Q 786 119.0 890 65.3"/>
+  
+    <path opacity="0.8200000000000001" d="M-20 258
+      C 125 78.50000000000001 215 246.5 346 220.25
+      S 582.0323.0 713.5 191.25
+      Q 786 116.5 890 63.75"/>
+  
+    <path opacity="0.8280000000000001" d="M-20 259
+      C 125 76.20000000000002 215 250.20000000000002 346 221.2
+      S 583.6326.6 714.6 193.2
+      Q 786 114.0 890 62.2"/>
+  
+    <path opacity="0.8360000000000001" d="M-20 260
+      C 125 73.9 215 253.9 346 222.15
+      S 585.2330.20000000000005 715.7 195.14999999999998
+      Q 786 111.5 890 60.64999999999999"/>
+  
+    <path opacity="0.8440000000000001" d="M-20 261
+      C 125 71.60000000000002 215 257.6 346 223.1
+      S 586.8333.8 716.8 197.1
+      Q 786 109.0 890 59.099999999999994"/>
+  
+    <path opacity="0.852" d="M-20 262
+      C 125 69.30000000000001 215 261.3 346 224.05
+      S 588.4337.4 717.9 199.05
+      Q 786 106.5 890 57.55"/>
+  
+    <path opacity="0.86" d="M-20 263
+      C 125 67.0 215 265.0 346 225.0
+      S 590.0341.0 719.0 201.0
+      Q 786 104.0 890 56.0"/>
+  
+    <path opacity="0.868" d="M-20 264
+      C 125 64.70000000000002 215 268.70000000000005 346 225.95
+      S 591.6344.6 720.1 202.95
+      Q 786 101.5 890 54.45"/>
+  
+    <path opacity="0.876" d="M-20 265
+      C 125 62.400000000000006 215 272.4 346 226.9
+      S 593.2348.20000000000005 721.2 204.89999999999998
+      Q 786 99.0 890 52.89999999999999"/>
+  
+    <path opacity="0.884" d="M-20 266
+      C 125 60.10000000000002 215 276.1 346 227.85
+      S 594.8351.8 722.3 206.85
+      Q 786 96.5 890 51.349999999999994"/>
+  
+    <path opacity="0.892" d="M-20 267
+      C 125 57.80000000000001 215 279.8 346 228.8
+      S 596.4355.4 723.4 208.8
+      Q 786 94.0 890 49.8"/>
+  
+    <path opacity="0.9" d="M-20 268
+      C 125 55.5 215 283.5 346 229.75
+      S 598.0359.0 724.5 210.75
+      Q 786 91.5 890 48.25"/>
+  
+  </g>
+  <path d="M210 83h10m-5 -5v10M431 44h10m-5 -5v10M710 237h10m-5 -5v10M160 221h10m-5 -5v10" stroke="#cee9ff" opacity=".65"/>
+</svg>
+    <div class="brandline"><span class="brand"><svg viewBox="0 0 44 38" width="38" height="34" aria-hidden="true"><path fill="#8c86ff" d="M0 3h10l13 25-5 9z"/><path fill="#74f6dd" d="M20 37 38 3H28L15 28z"/><path fill="#e5eeff" d="M14 3h10l-5 10z"/></svg>VProbe</span><span class="division"></span><span class="eyebrow">Inference Analytics</span>
+    <span class="run mono">RUN &nbsp; 20261222-041211-198595</span></div>
+    <div class="title"><div class="eyebrow"><i></i> Model Evaluation Report</div><h1>视觉与多模态推理评测</h1>
+    <div class="meta"><span>SGLang</span><span>NVIDIA H100 80GB HBM3</span><time>2026.12.22   04:12 UTC</time></div></div>
+  </div>
+</header>
+<nav aria-label="报告导航"><div class="wrap line"><div class="jump">
+  <a href="#top" class="active">评测总览</a>
+  <a href="#wan21">Wan2.1</a><a href="#qwen25vl">Qwen2.5-VL</a>
+  <a href="#env">运行环境</a></div>
+  <div class="actions">
+    <a href="https://github.com/wangshankun/vprobe">GitHub ↗</a>
+    <a href="report.json" download title="下载结构化结果"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>JSON</a>
+    <button id="print" type="button" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7V2h10v5M5 14H2V7h16v7h-3M5 11h10v7H5z"/></svg>打印摘要</button>
+  </div>
+</div></nav>
+<main class="wrap">
+<noscript><p class="notice">曲线和媒体需要 JavaScript。也可直接<a href="report.html">查看离线报告</a>。</p></noscript>
+<p class="warn" id="load-error" hidden role="alert">部分资源加载失败。请刷新页面或<a href="report.html">打开离线报告</a>。</p>
+
+<div class="dashboard">
+
+
+<article class="panel wan21">
+  <div class="line head"><div class="identity"><svg viewBox="0 0 24 24" class="model-icon" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>
+</svg><div><div class="eyebrow">Video Generation</div><h2><a href="#wan21">Wan2.1 · T2V 1.3B</a></h2></div></div><span class="status ">已完成</span></div>
+  
+  <dl class="summary">
+    <div><dt>图文匹配度</dt><dd>0.175</dd></div>
+    <div><dt>平均推理延迟</dt><dd>78.12 <small>s</small></dd></div>
+    <div><dt>整卡显存峰值</dt><dd>37.0 <small>GiB</small></dd></div>
+  </dl>
+  
+  <div class="split"><span><i></i>DiT 去噪</span><b>90.8%</b><small>视频阶段耗时占比</small></div>
+  <div class="meter" aria-hidden="true"><i style="width:90.82697884485557%"></i></div>
+  
+  <p class="takeaway">批量 1 → 2，吞吐量 +1.5%，整批 P95 延迟 +100.3%。</p>
+  <div class="foot line"><span>VBench · 4 段视频</span>
+  <div><a href="#wan21">查看样本 <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-6-6 6 6-6 6"/></svg></a><a href="#wan21-profile">算子分析 <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-6-6 6 6-6 6"/></svg></a></div></div>
+  
+</article>
+
+
+<article class="panel qwen25vl">
+  <div class="line head"><div class="identity"><svg viewBox="0 0 24 24" class="model-icon" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10m-10 5 3-3 2 2 2-2 3 3"/>
+</svg><div><div class="eyebrow">Visual Question Answering</div><h2><a href="#qwen25vl">Qwen2.5-VL · 7B</a></h2></div></div><span class="status ">已完成</span></div>
+  
+  <dl class="summary">
+    <div><dt>问答正确率</dt><dd>91.7%</dd></div>
+    <div><dt>平均推理延迟</dt><dd>59.8 <small>ms</small></dd></div>
+    <div><dt>整卡显存峰值</dt><dd>64.5 <small>GiB</small></dd></div>
+  </dl>
+  
+  <div class="split"><span><i></i>逐词解码</span><b>94.1%</b><small>描述任务 GPU 耗时占比</small></div>
+  <div class="meter" aria-hidden="true"><i style="width:94.10426368436545%"></i></div>
+  
+  <p class="takeaway">并发 1 → 4，吞吐量 +231.7%，首 Token 延迟 43.5 → 100.7 ms。</p>
+  <div class="foot line"><span>POPE · 答对 44 / 48</span>
+  <div><a href="#qwen25vl">查看样本 <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-6-6 6 6-6 6"/></svg></a><a href="#qwen25vl-profile">算子分析 <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-6-6 6 6-6 6"/></svg></a></div></div>
+  
+</article>
+
+</div>
+<div class="brief">
+  <h2>关键发现 <small> / &nbsp; Key findings</small></h2>
+  
+  
+  <section class="wan21">
+    <h3>Wan2.1 · T2V 1.3B <span>视频生成　/　4 段视频</span></h3>
+    
+      <p>帧间一致性 0.931，运动强度 0.909 像素/帧。“spider making a web” 的图文匹配度最低（0.048），建议优先复核画面。</p>
+    
+    
+    <p>短视频探测的最高吞吐为 0.0594 video/s，对应批量 2，P95 延迟 34.79 s。</p>
+    
+      
+      
+      
+      
+      <p class="decision"><b>选型参考</b>若优先降低整批 P95 延迟，可从批量 1 开始复测。</p>
+      
+    
+    
+    <p>独立采样中，FlashAttention 前向 Kernel 占 GPU Kernel 总耗时的 60.1%，共调用 720 次。</p>
+  </section>
+  
+  
+  <section class="qwen25vl">
+    <h3>Qwen2.5-VL · 7B <span>图文理解　/　答对 44 / 48</span></h3>
+    
+      <p>F1 为 91.3%，负例误答率为 4.2%。Adversarial 组正确率最低（81.2%）。</p>
+    
+    
+    <p>图像描述的最高吞吐为 514.4 token/s，对应并发 4，P95 延迟 519.3 ms。</p>
+    
+      
+      
+      
+      
+      <p class="decision"><b>选型参考</b>若优先缩短首 Token 等待时间，可从并发 1 开始复测。</p>
+      
+    
+    
+    <p>独立采样中，耗时最高的 Kernel 占 GPU Kernel 总耗时的 43.9%，共调用 1792 次。</p>
+  </section>
+  
+  <h2>评测口径 <small> / &nbsp; Method</small></h2>
+  
+  <p>视频延迟不含保存时间，阶段占比计入保存。问答延迟来自短回答，并发吞吐与 GPU 阶段占比来自单独的图像描述测试。资源峰值统计正式推理和负载测试，显存为整卡采样。算子与 Kernel 由独立请求采集。</p>
+  
+  <p>各项仅代表本轮固定样本。任务间的分数和耗时不可直接横向比较。</p>
+  <div class="stack"><span>Python 3.11.13</span><span>torch 2.9.1</span><span>sglang 0.5.6.post3.dev1112+g2b3791ed3</span><span>transformers 4.57.1</span><span>diffusers 0.36.0</span><span>vprobe 0.1.0</span><span>cuDNN 9.16.0</span></div>
+</div>
+<div class="report-body">
+
+
+<section id="wan21" class="model wan21">
+  <div class="chapter">
+    <div><div class="eyebrow">01 &nbsp; / &nbsp; 视频生成</div>
+    <h2>Wan2.1 · T2V 1.3B</h2></div>
+    <div class="links">
+      <a href="#wan21-quality">质量与样本</a>
+      <a href="#wan21-perf">推理性能</a>
+      <a href="#wan21-resources">资源曲线</a>
+      <a href="#wan21-profile">算子排名</a>
+      <a href="#wan21-history">历史对比</a>
+    </div>
+  </div>
+  
+  
+  <section class="sheet quality" id="wan21-quality">
+  <div class="line"><h3>生成质量</h3>
+  <div class="hint">VBench · 4 段视频　832 × 480 · 81 帧 · 50 步 · 种子 42</div></div>
+  <dl class="stats"><div><dt>图文匹配度</dt><dd>0.175</dd></div><div><dt>帧间一致性</dt><dd>0.931</dd></div><div><dt>运动强度 · px/帧</dt><dd>0.909</dd></div></dl>
+  
+  <p id="loading" role="status" hidden>正在载入样本视频和图片…</p><div class="media"><article class="case">
+    <video muted controls playsinline preload="metadata" aria-label="people carving a pumpkin" data-sample="0"></video>
+    <div class="caption"><p lang="en">people carving a pumpkin</p>
+      <div class="line"><span>图文匹配度</span><b>0.235</b></div><div class="line"><span>帧间一致性</span><b>0.963</b></div><div class="line"><span>运动强度 · px/帧</span><b>0.608</b></div>
+      <div class="line"><span>推理耗时</span><b>75.45 s</b></div>
+    </div>
+  </article><article class="case">
+    <video muted controls playsinline preload="metadata" aria-label="spider making a web" data-sample="1"></video>
+    <div class="caption"><p lang="en">spider making a web</p>
+      <div class="line"><span>图文匹配度</span><b>0.048</b></div><div class="line"><span>帧间一致性</span><b>0.915</b></div><div class="line"><span>运动强度 · px/帧</span><b>1.006</b></div>
+      <div class="line"><span>推理耗时</span><b>75.67 s</b></div>
+    </div>
+  </article><article class="case">
+    <video muted controls playsinline preload="metadata" aria-label="burning slash piles in the forest" data-sample="2"></video>
+    <div class="caption"><p lang="en">burning slash piles in the forest</p>
+      <div class="line"><span>图文匹配度</span><b>0.220</b></div><div class="line"><span>帧间一致性</span><b>0.945</b></div><div class="line"><span>运动强度 · px/帧</span><b>0.544</b></div>
+      <div class="line"><span>推理耗时</span><b>83.35 s</b></div>
+    </div>
+  </article><article class="case">
+    <video muted controls playsinline preload="metadata" aria-label="train arriving at a station" data-sample="3"></video>
+    <div class="caption"><p lang="en">train arriving at a station</p>
+      <div class="line"><span>图文匹配度</span><b>0.196</b></div><div class="line"><span>帧间一致性</span><b>0.903</b></div><div class="line"><span>运动强度 · px/帧</span><b>1.478</b></div>
+      <div class="line"><span>推理耗时</span><b>78.01 s</b></div>
+    </div>
+  </article></div>
+  <p class="hint">匹配度与一致性取 CLIP 特征余弦相似度。运动强度为 320 × 180 分辨率下的平均帧间光流。请结合视频复核，以上指标不等同于 VBench 官方总分。</p>
+  
+</section>
+  
+<section class="sheet" id="wan21-perf">
+  <div class="line"><h3>推理性能</h3><span class="hint">视频生成 · 延迟不含文件保存</span></div>
+  <dl class="stats">
+    <div><dt>加载 · s</dt><dd>30.8</dd></div>
+    <div><dt>平均延迟 · ms</dt><dd>78,120.1</dd></div><div><dt>P50 · ms</dt><dd>76,838.5</dd></div><div><dt>P95 · ms</dt><dd>82,547.8</dd></div>
+    <div><dt>吞吐 · video/s</dt><dd>0.0128</dd></div>
+    
+  </dl>
+  
+  <h4 id="wan21-stages">阶段耗时</h4>
+  <p class="hint">按视频取平均，占比计入保存耗时。逐步 CUDA 同步会引入额外开销。</p>
+  
+  <div class="stage-list">
+    <div class="stage"><span title="DenoisingStage">DiT 去噪</span><div class="meter"><i style="width:90.82697884485557%"></i></div><b>71,784.2 ms</b><strong>90.8%</strong></div>
+  
+    <div class="stage"><span title="DecodingStage">VAE 解码</span><div class="meter"><i style="width:4.469776609265315%"></i></div><b>3,532.6 ms</b><strong>4.5%</strong></div>
+  
+    <div class="stage"><span title="SaveVideo">视频保存</span><div class="meter"><i style="width:3.305912090515021%"></i></div><b>2,612.8 ms</b><strong>3.3%</strong></div>
+  
+    <div class="stage"><span title="TextEncodingStage">文本编码</span><div class="meter"><i style="width:1.3961011231649814%"></i></div><b>1,103.4 ms</b><strong>1.4%</strong></div>
+  
+    <div class="stage"><span title="TimestepPreparationStage">时间步准备</span><div class="meter"><i style="width:0.0007870293706720285%"></i></div><b>0.622 ms</b><strong>&lt;0.1%</strong></div>
+  
+    <div class="stage"><span title="LatentPreparationStage">潜变量准备</span><div class="meter"><i style="width:0.00028244019343545777%"></i></div><b>0.223 ms</b><strong>&lt;0.1%</strong></div>
+  
+    <div class="stage"><span title="InputValidationStage">输入校验</span><div class="meter"><i style="width:0.00013300433952786282%"></i></div><b>0.105 ms</b><strong>&lt;0.1%</strong></div>
+  
+    <div class="stage"><span title="ConditioningStage">条件处理</span><div class="meter"><i style="width:2.8858295467162324e-05%"></i></div><b>0.023 ms</b><strong>&lt;0.1%</strong></div>
+  </div>
+  
+
+
+<figure class="plot" data-field="steps_ms" data-unit="步">
+  <figcaption><b>各步平均耗时 · ms</b><span>峰值 <strong>2,007.2</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="各步平均耗时 · ms">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>1 步</span><span>50 步</span></div>
+</figure>
+
+
+  
+  
+  <h4>负载对比</h4>
+  <p class="hint">同一提示词，每档重复两次，去噪 8 步。P50 和 P95 均为整批延迟。</p>
+  
+  <div class="scroll"><table><thead><tr><th>批量</th><th>吞吐 · video/s</th><th>P50 · ms</th><th>P95 · ms</th></tr></thead>
+  <tbody><tr><td>1</td><td class="barcell"><i style="width:98.49963050863082%"></i><b>0.0585</b></td><td>17,103.1</td><td>17,373.6</td></tr><tr><td>2</td><td class="barcell"><i style="width:100.0%"></i><b>0.0594</b></td><td>33,693.1</td><td>34,791.6</td></tr></tbody></table></div>
+  
+  <div class="advice"><b>瓶颈分析与建议</b><ul><li>DiT 去噪 占已记录阶段耗时的 90.8%，检查注意力后端与缓存，尝试减少采样步数后复测画质。</li><li>负载 1 → 2，吞吐变化 +1.5%，P95 增加 100.3%。疑似接近饱和，优先复测负载 1。</li></ul></div>
+</section>
+
+
+<section class="sheet" id="wan21-resources">
+  <h3>资源监控</h3><p class="hint">表格只统计正式推理和负载测试。CPU 以单个逻辑核心为 100%，进程树 RSS 可能重复统计共享页。GPU 指标为整卡采样。</p>
+  <div class="scroll"><table><thead><tr><th>资源</th><th>平均值</th><th>采样峰值</th></tr></thead>
+  <tbody><tr><td>进程树 RSS · MiB</td><td>41,607.3</td><td>43,065.7</td></tr><tr><td>进程 CPU · %</td><td>81.4</td><td>501.6</td></tr><tr><td>整卡 GPU · %</td><td>93.8</td><td>100</td></tr><tr><td>整卡显存 · MiB</td><td>28,805.0</td><td>37,926.6</td></tr><tr><td>整卡功耗 · W</td><td>656.5</td><td>707.5</td></tr></tbody></table></div>
+  
+  <h4>完整运行时间线</h4>
+  <p class="hint">曲线包含加载、预热、采样与释放。绿色表示正式推理，蓝色表示负载测试，灰色表示其他阶段。</p>
+  <div class="track"><i data-phase="load" title="0.001 s · 加载" style="flex:176"></i><i data-phase="warmup" title="36.195 s · 预热" style="flex:60"></i><i data-phase="inference" title="48.671 s · 推理" style="flex:374"></i><i data-phase="save" title="124.152 s · 保存" style="flex:2"></i><i data-phase="inference" title="124.556 s · 推理" style="flex:375"></i><i data-phase="save" title="200.296 s · 保存" style="flex:2"></i><i data-phase="inference" title="200.699 s · 推理" style="flex:410"></i><i data-phase="save" title="284.07 s · 保存" style="flex:44"></i><i data-phase="inference" title="292.963 s · 推理" style="flex:386"></i><i data-phase="save" title="371.141 s · 保存" style="flex:2"></i><i data-phase="loadtest-1" title="371.546 s · loadtest-1" style="flex:167"></i><i data-phase="loadtest-2" title="405.846 s · loadtest-2" style="flex:326"></i><i data-phase="profile" title="473.217 s · Trace" style="flex:230"></i><i data-phase="score" title="519.641 s · 评分" style="flex:30"></i></div>
+  <div class="plots">
+
+
+<figure class="plot" data-field="rss_mib" data-unit="s">
+  <figcaption><b>进程树 RSS · MiB</b><span>峰值 <strong>45,474.8</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="进程树 RSS · MiB">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.001 s</span><span>526.5 s</span></div>
+</figure>
+
+
+
+
+<figure class="plot" data-field="cpu_pct" data-unit="s">
+  <figcaption><b>进程 CPU · %</b><span>峰值 <strong>833.0</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="进程 CPU · %">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.216 s</span><span>526.5 s</span></div>
+</figure>
+
+
+
+
+<figure class="plot" data-field="gpu_pct" data-unit="s">
+  <figcaption><b>整卡 GPU · %</b><span>峰值 <strong>100</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="整卡 GPU · %">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.001 s</span><span>526.5 s</span></div>
+</figure>
+
+
+
+
+<figure class="plot" data-field="vram_mib" data-unit="s">
+  <figcaption><b>整卡显存 · MiB</b><span>峰值 <strong>41,002.6</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="整卡显存 · MiB">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.001 s</span><span>526.5 s</span></div>
+</figure>
+
+
+
+
+<figure class="plot" data-field="watts" data-unit="s">
+  <figcaption><b>整卡功耗 · W</b><span>峰值 <strong>707.5</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="整卡功耗 · W">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.001 s</span><span>526.5 s</span></div>
+</figure>
+
+</div>
+  
+</section>
+
+  
+<section class="sheet" id="wan21-profile">
+  <div class="line"><h3>算子与 GPU Kernel</h3>
+    
+  </div>
+  <p class="hint">单独采集一次短视频请求的去噪阶段。CPU 按算子自身耗时排序，GPU 按 Kernel 累计耗时排序，各自计算占比。点击截断的名称可展开。</p>
+  
+  <h4>CPU 算子 · Top 10</h4>
+  <div class="scroll"><table class="rank"><thead><tr><th>排名</th><th>名称</th><th>调用次数</th><th>累计 ms</th><th>平均 ms</th><th>占比</th></tr></thead>
+  <tbody><tr><td class="mono">01</td>
+    <td>aten::_local_scalar_dense</td>
+    <td>726</td><td>6,146.9</td><td>8.467</td>
+    <td class="barcell"><i style="width:82.57902131517667%"></i><b>82.6%</b></td>
+  </tr><tr><td class="mono">02</td>
+    <td>aten::addmm</td>
+    <td>3672</td><td>250.1</td><td>0.068</td>
+    <td class="barcell"><i style="width:3.3600929632764327%"></i><b>3.4%</b></td>
+  </tr><tr><td class="mono">03</td>
+    <td>aten::copy_</td>
+    <td>5541</td><td>119.0</td><td>0.021</td>
+    <td class="barcell"><i style="width:1.5980475822990583%"></i><b>1.6%</b></td>
+  </tr><tr><td class="mono">04</td>
+    <td>aten::empty</td>
+    <td>17756</td><td>117.3</td><td>0.007</td>
+    <td class="barcell"><i style="width:1.575342077027947%"></i><b>1.6%</b></td>
+  </tr><tr><td class="mono">05</td>
+    <td>aten::view</td>
+    <td>28313</td><td>69.9</td><td>0.002</td>
+    <td class="barcell"><i style="width:0.9394455938280732%"></i><b>0.9%</b></td>
+  </tr><tr><td class="mono">06</td>
+    <td>aten::add</td>
+    <td>2208</td><td>59.4</td><td>0.027</td>
+    <td class="barcell"><i style="width:0.7985031813640785%"></i><b>0.8%</b></td>
+  </tr><tr><td class="mono">07</td>
+    <td>aten::slice</td>
+    <td>11599</td><td>56.9</td><td>0.005</td>
+    <td class="barcell"><i style="width:0.7649137273046692%"></i><b>0.8%</b></td>
+  </tr><tr><td class="mono">08</td>
+    <td>aten::linear</td>
+    <td>7344</td><td>54.3</td><td>0.007</td>
+    <td class="barcell"><i style="width:0.7297815891282221%"></i><b>0.7%</b></td>
+  </tr><tr><td class="mono">09</td>
+    <td>aten::empty_strided</td>
+    <td>5877</td><td>44.4</td><td>0.008</td>
+    <td class="barcell"><i style="width:0.5964599006804712%"></i><b>0.6%</b></td>
+  </tr><tr><td class="mono">10</td>
+    <td>sgl_kernel::fwd</td>
+    <td>720</td><td>43.3</td><td>0.060</td>
+    <td class="barcell"><i style="width:0.5815606273841638%"></i><b>0.6%</b></td>
+  </tr></tbody></table></div>
+  
+  <h4>GPU Kernel · Top 10</h4>
+  <div class="scroll"><table class="rank"><thead><tr><th>排名</th><th>名称</th><th>调用次数</th><th>累计 ms</th><th>平均 ms</th><th>占比</th></tr></thead>
+  <tbody><tr><td class="mono">01</td>
+    <td><details class="signature"><summary>void cutlass::device_kernel&lt;flash::enable_sm90_or_later&lt;flash::FlashAttnFwdSm90&lt;flash::Col…</summary><code>void cutlass::device_kernel&lt;flash::enable_sm90_or_later&lt;flash::FlashAttnFwdSm90&lt;flash::CollectiveMainloopFwdSm90&lt;2, cute::tuple&lt;cute::C&lt;2&gt;, cute::C&lt;1&gt;, cute::C&lt;1&gt; &gt;, cute::tuple&lt;cute::C&lt;128&gt;, cute::C&lt;176&gt;, cute::C&lt;128&gt; &gt;, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, false, false, false, false, false, false, false, true, true, false, false, false, cutlass::bfloat16_t&gt;, flash::CollectiveEpilogueFwd&lt;cute::tuple&lt;cute::C&lt;128&gt;, cute::C&lt;128&gt;, cute::C&lt;176&gt; &gt;, cute::tuple&lt;cute::C&lt;2&gt;, cute::C&lt;1&gt;, cute::C&lt;1&gt; &gt;, cutlass::bfloat16_t, cutlass::arch::Sm90, 256, false, false, false, false&gt;, flash::StaticPersistentTileScheduler&lt;false&gt; &gt; &gt; &gt;(flash::enable_sm90_or_later&lt;flash::FlashAttnFwdSm90&lt;flash::CollectiveMainloopFwdSm90&lt;2, cute::tuple&lt;cute::C&lt;2&gt;, cute::C&lt;1&gt;, cute::C&lt;1&gt; &gt;, cute::tuple&lt;cute::C&lt;128&gt;, cute::C&lt;176&gt;, cute::C&lt;128&gt; &gt;, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, false, false, false, false, false, false, false, true, true, false, false, false, cutlass::bfloat16_t&gt;, flash::CollectiveEpilogueFwd&lt;cute::tuple&lt;cute::C&lt;128&gt;, cute::C&lt;128&gt;, cute::C&lt;176&gt; &gt;, cute::tuple&lt;cute::C&lt;2&gt;, cute::C&lt;1&gt;, cute::C&lt;1&gt; &gt;, cutlass::bfloat16_t, cutlass::arch::Sm90, 256, false, false, false, false&gt;, flash::StaticPersistentTileScheduler&lt;false&gt; &gt; &gt;::Params)</code></details></td>
+    <td>720</td><td>4,920.6</td><td>6.834</td>
+    <td class="barcell"><i style="width:60.06826761961441%"></i><b>60.1%</b></td>
+  </tr><tr><td class="mono">02</td>
+    <td>nvjet_tst_256x152_64x4_1x2_h_bz_coopA_bias_TNT</td>
+    <td>2520</td><td>842.8</td><td>0.334</td>
+    <td class="barcell"><i style="width:10.287976751861457%"></i><b>10.3%</b></td>
+  </tr><tr><td class="mono">03</td>
+    <td><details class="signature"><summary>void at::native::elementwise_kernel&lt;128, 2, at::native::gpu_kernel_impl_nocast&lt;at::native:…</summary><code>void at::native::elementwise_kernel&lt;128, 2, at::native::gpu_kernel_impl_nocast&lt;at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&amp;)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}&gt;(at::TensorIteratorBase&amp;, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&amp;)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1} const&amp;)::{lambda(int)#1}&gt;(int, at::native::gpu_kernel_impl_nocast&lt;at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&amp;)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}&gt;(at::TensorIteratorBase&amp;, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&amp;)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1} const&amp;)::{lambda(int)#1})</code></details></td>
+    <td>1092</td><td>441.0</td><td>0.404</td>
+    <td class="barcell"><i style="width:5.383581660025141%"></i><b>5.4%</b></td>
+  </tr><tr><td class="mono">04</td>
+    <td>nvjet_tst_192x208_64x4_1x2_h_bz_coopB_bias_TNT</td>
+    <td>360</td><td>430.1</td><td>1.195</td>
+    <td class="barcell"><i style="width:5.250409327847763%"></i><b>5.3%</b></td>
+  </tr><tr><td class="mono">05</td>
+    <td><details class="signature"><summary>void at::native::elementwise_kernel&lt;128, 4, at::native::gpu_kernel_impl&lt;at::native::CUDAFu…</summary><code>void at::native::elementwise_kernel&lt;128, 4, at::native::gpu_kernel_impl&lt;at::native::CUDAFunctor_add&lt;float&gt; &gt;(at::TensorIteratorBase&amp;, at::native::CUDAFunctor_add&lt;float&gt; const&amp;)::{lambda(int)#1}&gt;(int, at::native::gpu_kernel_impl&lt;at::native::CUDAFunctor_add&lt;float&gt; &gt;(at::TensorIteratorBase&amp;, at::native::CUDAFunctor_add&lt;float&gt; const&amp;)::{lambda(int)#1})</code></details></td>
+    <td>733</td><td>320.3</td><td>0.437</td>
+    <td class="barcell"><i style="width:3.909771906784639%"></i><b>3.9%</b></td>
+  </tr><tr><td class="mono">06</td>
+    <td><details class="signature"><summary>void at::native::vectorized_elementwise_kernel&lt;8, at::native::bfloat16_copy_kernel_cuda(at…</summary><code>void at::native::vectorized_elementwise_kernel&lt;8, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&amp;)::{lambda(float)#1}, std::array&lt;char*, 2ul&gt; &gt;(int, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&amp;)::{lambda(float)#1}, std::array&lt;char*, 2ul&gt;)</code></details></td>
+    <td>1877</td><td>180.6</td><td>0.096</td>
+    <td class="barcell"><i style="width:2.205007970020032%"></i><b>2.2%</b></td>
+  </tr><tr><td class="mono">07</td>
+    <td><details class="signature"><summary>void at::native::elementwise_kernel&lt;128, 4, at::native::gpu_kernel_impl&lt;at::native::Binary…</summary><code>void at::native::elementwise_kernel&lt;128, 4, at::native::gpu_kernel_impl&lt;at::native::BinaryFunctor&lt;float, float, float, at::native::binary_internal::MulFunctor&lt;float&gt; &gt; &gt;(at::TensorIteratorBase&amp;, at::native::BinaryFunctor&lt;float, float, float, at::native::binary_internal::MulFunctor&lt;float&gt; &gt; const&amp;)::{lambda(int)#1}&gt;(int, at::native::gpu_kernel_impl&lt;at::native::BinaryFunctor&lt;float, float, float, at::native::binary_internal::MulFunctor&lt;float&gt; &gt; &gt;(at::TensorIteratorBase&amp;, at::native::BinaryFunctor&lt;float, float, float, at::native::binary_internal::MulFunctor&lt;float&gt; &gt; const&amp;)::{lambda(int)#1})</code></details></td>
+    <td>732</td><td>168.7</td><td>0.231</td>
+    <td class="barcell"><i style="width:2.059955466116339%"></i><b>2.1%</b></td>
+  </tr><tr><td class="mono">08</td>
+    <td><details class="signature"><summary>void at::native::(anonymous namespace)::vectorized_layer_norm_kernel&lt;float, float, false&gt;(…</summary><code>void at::native::(anonymous namespace)::vectorized_layer_norm_kernel&lt;float, float, false&gt;(int, float, float const*, float const*, float const*, float*, float*, float*)</code></details></td>
+    <td>1092</td><td>164.7</td><td>0.151</td>
+    <td class="barcell"><i style="width:2.0099764295835283%"></i><b>2.0%</b></td>
+  </tr><tr><td class="mono">09</td>
+    <td><details class="signature"><summary>void at::native::elementwise_kernel&lt;128, 4, at::native::gpu_kernel_impl_nocast&lt;at::native:…</summary><code>void at::native::elementwise_kernel&lt;128, 4, at::native::gpu_kernel_impl_nocast&lt;at::native::CUDAFunctor_add&lt;c10::BFloat16&gt; &gt;(at::TensorIteratorBase&amp;, at::native::CUDAFunctor_add&lt;c10::BFloat16&gt; const&amp;)::{lambda(int)#1}&gt;(int, at::native::gpu_kernel_impl_nocast&lt;at::native::CUDAFunctor_add&lt;c10::BFloat16&gt; &gt;(at::TensorIteratorBase&amp;, at::native::CUDAFunctor_add&lt;c10::BFloat16&gt; const&amp;)::{lambda(int)#1})</code></details></td>
+    <td>384</td><td>148.5</td><td>0.387</td>
+    <td class="barcell"><i style="width:1.8126540632653607%"></i><b>1.8%</b></td>
+  </tr><tr><td class="mono">10</td>
+    <td><details class="signature"><summary>void at::native::vectorized_elementwise_kernel&lt;8, at::native::GeluCUDAKernelImpl(at::Tenso…</summary><code>void at::native::vectorized_elementwise_kernel&lt;8, at::native::GeluCUDAKernelImpl(at::TensorIteratorBase&amp;, at::native::GeluType)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(c10::BFloat16)#1}, std::array&lt;char*, 2ul&gt; &gt;(int, at::native::GeluCUDAKernelImpl(at::TensorIteratorBase&amp;, at::native::GeluType)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(c10::BFloat16)#1}, std::array&lt;char*, 2ul&gt;)</code></details></td>
+    <td>372</td><td>140.3</td><td>0.377</td>
+    <td class="barcell"><i style="width:1.7133042174906399%"></i><b>1.7%</b></td>
+  </tr></tbody></table></div>
+  
+</section>
+
+
+<section class="sheet" id="wan21-history">
+  <div class="line"><h3>历史对比</h3><span class="mono">基线 20261222-035714-983067</span></div>
+  <p class="warn">软件版本有变化，仅供参考。</p>
+  <div class="scroll"><table><thead><tr><th>指标</th><th>历史值</th><th>本次</th><th>差值</th><th>相对变化</th></tr></thead>
+  <tbody><tr>
+    <td>图文匹配度</td><td>0.174</td><td>0.175</td>
+    <td>+0.0005</td>
+    <td>+0.32%</td>
+  </tr><tr>
+    <td>帧间一致性</td><td>0.933</td><td>0.931</td>
+    <td>-0.0011</td>
+    <td>-0.12%</td>
+  </tr><tr>
+    <td>运动强度 · px/帧</td><td>0.901</td><td>0.909</td>
+    <td>+0.0074</td>
+    <td>+0.82%</td>
+  </tr><tr>
+    <td>平均耗时 · ms</td><td>76,957.2</td><td>78,120.1</td>
+    <td>+1162.9001</td>
+    <td>+1.51%</td>
+  </tr><tr>
+    <td>吞吐量 · video/s</td><td>0.0130</td><td>0.0128</td>
+    <td>-0.0002</td>
+    <td>-1.49%</td>
+  </tr><tr>
+    <td>峰值显存 · MiB</td><td>37,926.6</td><td>37,926.6</td>
+    <td>+0.0000</td>
+    <td>+0.00%</td>
+  </tr></tbody></table></div>
+</section>
+
+  
+  
+  <details class="config"><summary>查看运行配置</summary><pre>{
+  "batches": [
+    1,
+    2
+  ],
+  "clip": "../models/lightx2v_hf/lightx2v/Encoders",
+  "fps": 16,
+  "guidance_scale": 3.0,
+  "height": 480,
+  "manifest": "../datasets/vbench-mini/manifest.json",
+  "num_frames": 81,
+  "num_inference_steps": 50,
+  "path": "../models/Wan2.1-T2V-1.3B-Diffusers",
+  "probe_steps": 8,
+  "seed": 42,
+  "width": 832
+}</pre></details>
+</section>
+
+
+<section id="qwen25vl" class="model qwen25vl">
+  <div class="chapter">
+    <div><div class="eyebrow">02 &nbsp; / &nbsp; 图文理解</div>
+    <h2>Qwen2.5-VL · 7B</h2></div>
+    <div class="links">
+      <a href="#qwen25vl-quality">质量与样本</a>
+      <a href="#qwen25vl-perf">推理性能</a>
+      <a href="#qwen25vl-resources">资源曲线</a>
+      <a href="#qwen25vl-profile">算子排名</a>
+      
+    </div>
+  </div>
+  
+  
+  <section class="sheet quality" id="qwen25vl-quality">
+  <div class="line"><h3>问答精度</h3>
+  <div class="hint">POPE · 24 张图片 · 48 道题 · 答对 44 道</div></div>
+  <dl class="stats"><div><dt>正确率</dt><dd>91.7%</dd></div><div><dt>精确率</dt><dd>95.5%</dd></div><div><dt>召回率</dt><dd>87.5%</dd></div><div><dt>F1</dt><dd>91.3%</dd></div><div><dt>幻觉率</dt><dd>4.2%</dd></div><div><dt>无效回答</dt><dd>0</dd></div></dl>
+  
+  <div class="scroll"><table><thead><tr><th>题目分组</th><th>正确率</th><th>精确率</th><th>召回率</th><th>F1</th><th>幻觉率</th><th>无效回答</th></tr></thead>
+  <tbody><tr><td>Adversarial</td><td>81.2%</td><td>85.7%</td><td>75.0%</td><td>80.0%</td><td>12.5%</td><td>0</td></tr><tr><td>Popular</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>0.0%</td><td>0</td></tr><tr><td>Random</td><td>93.8%</td><td>100.0%</td><td>87.5%</td><td>93.3%</td><td>0.0%</td><td>0</td></tr></tbody></table></div>
+  <p class="hint">幻觉率为负例中被回答为 Yes 的比例，无法解析的回答计错。</p>
+  
+  <h4>错题复核 <span class="count">4</span></h4>
+<div class="media"><article class="case">
+  <img loading="lazy" alt="random-43" data-sample="4">
+  <div class="caption"><div class="line"><span class="mono">random-43</span><b class="negative">错误</b></div>
+  <p lang="en">Is there a tv in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-110" data-sample="5">
+  <div class="caption"><div class="line"><span class="mono">adversarial-110</span><b class="negative">错误</b></div>
+  <p lang="en">Is there a bottle in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-121" data-sample="6">
+  <div class="caption"><div class="line"><span class="mono">adversarial-121</span><b class="negative">错误</b></div>
+  <p lang="en">Is there a bowl in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-133" data-sample="7">
+  <div class="caption"><div class="line"><span class="mono">adversarial-133</span><b class="negative">错误</b></div>
+  <p lang="en">Is there a tv in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>no</b></span></div>
+</article></div>
+
+  <details class="answers"><summary>查看答对的题目</summary>
+<div class="media"><article class="case">
+  <img loading="lazy" alt="random-1" data-sample="8">
+  <div class="caption"><div class="line"><span class="mono">random-1</span><b class="good">正确</b></div>
+  <p lang="en">Is there a snowboard in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-2" data-sample="9">
+  <div class="caption"><div class="line"><span class="mono">random-2</span><b class="good">正确</b></div>
+  <p lang="en">Is there a car in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-7" data-sample="10">
+  <div class="caption"><div class="line"><span class="mono">random-7</span><b class="good">正确</b></div>
+  <p lang="en">Is there a truck in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-8" data-sample="11">
+  <div class="caption"><div class="line"><span class="mono">random-8</span><b class="good">正确</b></div>
+  <p lang="en">Is there a pizza in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-13" data-sample="12">
+  <div class="caption"><div class="line"><span class="mono">random-13</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>Yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-14" data-sample="13">
+  <div class="caption"><div class="line"><span class="mono">random-14</span><b class="good">正确</b></div>
+  <p lang="en">Is there a sheep in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-19" data-sample="14">
+  <div class="caption"><div class="line"><span class="mono">random-19</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-20" data-sample="15">
+  <div class="caption"><div class="line"><span class="mono">random-20</span><b class="good">正确</b></div>
+  <p lang="en">Is there a teddy bear in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-25" data-sample="16">
+  <div class="caption"><div class="line"><span class="mono">random-25</span><b class="good">正确</b></div>
+  <p lang="en">Is there a traffic light in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-26" data-sample="17">
+  <div class="caption"><div class="line"><span class="mono">random-26</span><b class="good">正确</b></div>
+  <p lang="en">Is there a train in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-31" data-sample="18">
+  <div class="caption"><div class="line"><span class="mono">random-31</span><b class="good">正确</b></div>
+  <p lang="en">Is there a dog in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-32" data-sample="19">
+  <div class="caption"><div class="line"><span class="mono">random-32</span><b class="good">正确</b></div>
+  <p lang="en">Is there a toaster in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-37" data-sample="20">
+  <div class="caption"><div class="line"><span class="mono">random-37</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-38" data-sample="21">
+  <div class="caption"><div class="line"><span class="mono">random-38</span><b class="good">正确</b></div>
+  <p lang="en">Is there a traffic light in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="random-44" data-sample="22">
+  <div class="caption"><div class="line"><span class="mono">random-44</span><b class="good">正确</b></div>
+  <p lang="en">Is there a bowl in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-49" data-sample="23">
+  <div class="caption"><div class="line"><span class="mono">popular-49</span><b class="good">正确</b></div>
+  <p lang="en">Is there a backpack in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-50" data-sample="24">
+  <div class="caption"><div class="line"><span class="mono">popular-50</span><b class="good">正确</b></div>
+  <p lang="en">Is there a dining table in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-55" data-sample="25">
+  <div class="caption"><div class="line"><span class="mono">popular-55</span><b class="good">正确</b></div>
+  <p lang="en">Is there a bird in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-56" data-sample="26">
+  <div class="caption"><div class="line"><span class="mono">popular-56</span><b class="good">正确</b></div>
+  <p lang="en">Is there a dining table in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-61" data-sample="27">
+  <div class="caption"><div class="line"><span class="mono">popular-61</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-62" data-sample="28">
+  <div class="caption"><div class="line"><span class="mono">popular-62</span><b class="good">正确</b></div>
+  <p lang="en">Is there a dining table in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-67" data-sample="29">
+  <div class="caption"><div class="line"><span class="mono">popular-67</span><b class="good">正确</b></div>
+  <p lang="en">Is there a backpack in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-68" data-sample="30">
+  <div class="caption"><div class="line"><span class="mono">popular-68</span><b class="good">正确</b></div>
+  <p lang="en">Is there a dining table in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-73" data-sample="31">
+  <div class="caption"><div class="line"><span class="mono">popular-73</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-74" data-sample="32">
+  <div class="caption"><div class="line"><span class="mono">popular-74</span><b class="good">正确</b></div>
+  <p lang="en">Is there a car in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-79" data-sample="33">
+  <div class="caption"><div class="line"><span class="mono">popular-79</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-80" data-sample="34">
+  <div class="caption"><div class="line"><span class="mono">popular-80</span><b class="good">正确</b></div>
+  <p lang="en">Is there a car in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-85" data-sample="35">
+  <div class="caption"><div class="line"><span class="mono">popular-85</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-86" data-sample="36">
+  <div class="caption"><div class="line"><span class="mono">popular-86</span><b class="good">正确</b></div>
+  <p lang="en">Is there a dining table in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-91" data-sample="37">
+  <div class="caption"><div class="line"><span class="mono">popular-91</span><b class="good">正确</b></div>
+  <p lang="en">Is there a knife in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="popular-92" data-sample="38">
+  <div class="caption"><div class="line"><span class="mono">popular-92</span><b class="good">正确</b></div>
+  <p lang="en">Is there a car in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-97" data-sample="39">
+  <div class="caption"><div class="line"><span class="mono">adversarial-97</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-98" data-sample="40">
+  <div class="caption"><div class="line"><span class="mono">adversarial-98</span><b class="good">正确</b></div>
+  <p lang="en">Is there a car in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-103" data-sample="41">
+  <div class="caption"><div class="line"><span class="mono">adversarial-103</span><b class="good">正确</b></div>
+  <p lang="en">Is there a baseball glove in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-104" data-sample="42">
+  <div class="caption"><div class="line"><span class="mono">adversarial-104</span><b class="good">正确</b></div>
+  <p lang="en">Is there a sports ball in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-109" data-sample="43">
+  <div class="caption"><div class="line"><span class="mono">adversarial-109</span><b class="good">正确</b></div>
+  <p lang="en">Is there a sink in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-115" data-sample="44">
+  <div class="caption"><div class="line"><span class="mono">adversarial-115</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-116" data-sample="45">
+  <div class="caption"><div class="line"><span class="mono">adversarial-116</span><b class="good">正确</b></div>
+  <p lang="en">Is there a car in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-122" data-sample="46">
+  <div class="caption"><div class="line"><span class="mono">adversarial-122</span><b class="good">正确</b></div>
+  <p lang="en">Is there a cup in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-127" data-sample="47">
+  <div class="caption"><div class="line"><span class="mono">adversarial-127</span><b class="good">正确</b></div>
+  <p lang="en">Is there a bed in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-128" data-sample="48">
+  <div class="caption"><div class="line"><span class="mono">adversarial-128</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-134" data-sample="49">
+  <div class="caption"><div class="line"><span class="mono">adversarial-134</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-139" data-sample="50">
+  <div class="caption"><div class="line"><span class="mono">adversarial-139</span><b class="good">正确</b></div>
+  <p lang="en">Is there a sink in the image?</p><span>标准答案 <b>yes</b>　模型回答 <b>yes</b></span></div>
+</article><article class="case">
+  <img loading="lazy" alt="adversarial-140" data-sample="51">
+  <div class="caption"><div class="line"><span class="mono">adversarial-140</span><b class="good">正确</b></div>
+  <p lang="en">Is there a person in the image?</p><span>标准答案 <b>no</b>　模型回答 <b>no</b></span></div>
+</article></div>
+</details>
+  
+</section>
+  
+<section class="sheet" id="qwen25vl-perf">
+  <div class="line"><h3>推理性能</h3><span class="hint">短问答 · 延迟不含文件保存</span></div>
+  <dl class="stats">
+    <div><dt>加载 · s</dt><dd>25.1</dd></div>
+    <div><dt>平均延迟 · ms</dt><dd>59.8</dd></div><div><dt>P50 · ms</dt><dd>58.5</dd></div><div><dt>P95 · ms</dt><dd>94.4</dd></div>
+    <div><dt>描述最高吞吐 · token/s</dt><dd>514.4</dd></div>
+    <div><dt>平均首 Token · ms</dt><dd>54.2</dd></div>
+  </dl>
+  
+  <h4 id="qwen25vl-stages">阶段耗时</h4>
+  <p class="hint">各档图像描述负载累计的 GPU 时间。预填充包含视觉编码。</p>
+  
+  <div class="stage-list">
+    <div class="stage"><span title="Decode">逐词解码</span><div class="meter"><i style="width:94.10426368436545%"></i></div><b>8,016.2 ms</b><strong>94.1%</strong></div>
+  
+    <div class="stage"><span title="Prefill">预填充</span><div class="meter"><i style="width:5.895736315634538%"></i></div><b>502.2 ms</b><strong>5.9%</strong></div>
+  </div>
+  
+  
+  
+  <h4>负载对比</h4>
+  <p class="hint">图像描述任务，每档 12 个请求。吞吐按实际输出 token 总数除以整档墙钟时间计算。</p>
+  
+  <div class="scroll"><table><thead><tr><th>并发</th><th>吞吐 · token/s</th><th>P50 · ms</th><th>P95 · ms</th><th>排队 · ms</th><th>首 Token · ms</th><th>TPOT · ms</th></tr></thead>
+  <tbody><tr><td>1</td><td class="barcell"><i style="width:30.14460980616043%"></i><b>155.0</b></td><td>412.0</td><td>423.4</td><td>0.472</td><td>43.5</td><td>5.860</td></tr><tr><td>2</td><td class="barcell"><i style="width:52.94555467697183%"></i><b>272.3</b></td><td>449.8</td><td>554.1</td><td>0.491</td><td>83.3</td><td>6.134</td></tr><tr><td>4</td><td class="barcell"><i style="width:100.0%"></i><b>514.4</b></td><td>498.1</td><td>519.3</td><td>2.087</td><td>100.7</td><td>6.289</td></tr></tbody></table></div>
+  
+  <div class="advice"><b>瓶颈分析与建议</b><ul><li>逐词解码 占已记录阶段耗时的 94.1%，对比批次数量和 CUDA Graph 设置。</li><li>负载 1 → 4，吞吐变化 +231.7%。本次未观察到明确的吞吐饱和拐点。</li></ul></div>
+</section>
+
+
+<section class="sheet" id="qwen25vl-resources">
+  <h3>资源监控</h3><p class="hint">表格只统计正式推理和负载测试。CPU 以单个逻辑核心为 100%，进程树 RSS 可能重复统计共享页。GPU 指标为整卡采样。</p>
+  <div class="scroll"><table><thead><tr><th>资源</th><th>平均值</th><th>采样峰值</th></tr></thead>
+  <tbody><tr><td>进程树 RSS · MiB</td><td>18,756.7</td><td>18,823.1</td></tr><tr><td>进程 CPU · %</td><td>127.7</td><td>163.2</td></tr><tr><td>整卡 GPU · %</td><td>79.9</td><td>100</td></tr><tr><td>整卡显存 · MiB</td><td>65,430.9</td><td>66,066.9</td></tr><tr><td>整卡功耗 · W</td><td>427.9</td><td>472.2</td></tr></tbody></table></div>
+  
+  <h4>完整运行时间线</h4>
+  <p class="hint">曲线包含加载、预热、采样与释放。绿色表示正式推理，蓝色表示负载测试，灰色表示其他阶段。</p>
+  <div class="track"><i data-phase="load" title="0.001 s · 加载" style="flex:125"></i><i data-phase="warmup" title="25.302 s · 预热" style="flex:4"></i><i data-phase="inference" title="26.127 s · 推理" style="flex:14"></i><i data-phase="loadtest-1" title="29.029 s · loadtest-1" style="flex:24"></i><i data-phase="loadtest-2" title="34.007 s · loadtest-2" style="flex:13"></i><i data-phase="loadtest-4" title="36.709 s · loadtest-4" style="flex:7"></i><i data-phase="profile" title="38.18 s · Trace" style="flex:10"></i><i data-phase="release" title="40.256 s · 释放" style="flex:12"></i></div>
+  <div class="plots">
+
+
+<figure class="plot" data-field="rss_mib" data-unit="s">
+  <figcaption><b>进程树 RSS · MiB</b><span>峰值 <strong>18,841.5</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="进程树 RSS · MiB">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.001 s</span><span>42.5 s</span></div>
+</figure>
+
+
+
+
+<figure class="plot" data-field="cpu_pct" data-unit="s">
+  <figcaption><b>进程 CPU · %</b><span>峰值 <strong>803.9</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="进程 CPU · %">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.217 s</span><span>42.5 s</span></div>
+</figure>
+
+
+
+
+<figure class="plot" data-field="gpu_pct" data-unit="s">
+  <figcaption><b>整卡 GPU · %</b><span>峰值 <strong>100</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="整卡 GPU · %">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.001 s</span><span>42.5 s</span></div>
+</figure>
+
+
+
+
+<figure class="plot" data-field="vram_mib" data-unit="s">
+  <figcaption><b>整卡显存 · MiB</b><span>峰值 <strong>66,576.9</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="整卡显存 · MiB">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.001 s</span><span>42.5 s</span></div>
+</figure>
+
+
+
+
+<figure class="plot" data-field="watts" data-unit="s">
+  <figcaption><b>整卡功耗 · W</b><span>峰值 <strong>472.2</strong></span></figcaption>
+  <div class="canvas">
+    <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="整卡功耗 · W">
+      <path class="guides" d="M0 6H600M0 51H600M0 96H600"/>
+      <polygon/>
+      <polyline/>
+    </svg><i hidden></i><output hidden></output>
+  </div>
+  <div class="axis"><span>0.001 s</span><span>42.5 s</span></div>
+</figure>
+
+</div>
+  
+</section>
+
+  
+<section class="sheet" id="qwen25vl-profile">
+  <div class="line"><h3>算子与 GPU Kernel</h3>
+    
+  </div>
+  <p class="hint">单独采集一次图像描述请求。CPU 按算子自身耗时排序，GPU 按 Kernel 累计耗时排序，各自计算占比。点击截断的名称可展开。</p>
+  
+  <h4>CPU 算子 · Top 10</h4>
+  <div class="scroll"><table class="rank"><thead><tr><th>排名</th><th>名称</th><th>调用次数</th><th>累计 ms</th><th>平均 ms</th><th>占比</th></tr></thead>
+  <tbody><tr><td class="mono">01</td>
+    <td>aten::copy_</td>
+    <td>1341</td><td>12.1</td><td>0.009</td>
+    <td class="barcell"><i style="width:17.392910855393236%"></i><b>17.4%</b></td>
+  </tr><tr><td class="mono">02</td>
+    <td>Torch-Compiled Region: 0/1</td>
+    <td>64</td><td>7.862</td><td>0.123</td>
+    <td class="barcell"><i style="width:11.271407235239652%"></i><b>11.3%</b></td>
+  </tr><tr><td class="mono">03</td>
+    <td>Torch-Compiled Region: 2/0</td>
+    <td>64</td><td>5.108</td><td>0.080</td>
+    <td class="barcell"><i style="width:7.322153233117973%"></i><b>7.3%</b></td>
+  </tr><tr><td class="mono">04</td>
+    <td>aten::empty_strided</td>
+    <td>604</td><td>4.734</td><td>0.008</td>
+    <td class="barcell"><i style="width:6.78644619463937%"></i><b>6.8%</b></td>
+  </tr><tr><td class="mono">05</td>
+    <td>aten::slice</td>
+    <td>1621</td><td>4.330</td><td>0.003</td>
+    <td class="barcell"><i style="width:6.206875636624847%"></i><b>6.2%</b></td>
+  </tr><tr><td class="mono">06</td>
+    <td>aten::argmax</td>
+    <td>65</td><td>2.569</td><td>0.040</td>
+    <td class="barcell"><i style="width:3.6835123312275044%"></i><b>3.7%</b></td>
+  </tr><tr><td class="mono">07</td>
+    <td>aten::cumsum</td>
+    <td>132</td><td>2.539</td><td>0.019</td>
+    <td class="barcell"><i style="width:3.6394778549931424%"></i><b>3.6%</b></td>
+  </tr><tr><td class="mono">08</td>
+    <td>aten::add</td>
+    <td>321</td><td>2.480</td><td>0.008</td>
+    <td class="barcell"><i style="width:3.5552843130216227%"></i><b>3.6%</b></td>
+  </tr><tr><td class="mono">09</td>
+    <td>aten::mm</td>
+    <td>85</td><td>2.055</td><td>0.024</td>
+    <td class="barcell"><i style="width:2.945872783938825%"></i><b>2.9%</b></td>
+  </tr><tr><td class="mono">10</td>
+    <td>aten::as_strided</td>
+    <td>2471</td><td>1.817</td><td>0.001</td>
+    <td class="barcell"><i style="width:2.6047349642456465%"></i><b>2.6%</b></td>
+  </tr></tbody></table></div>
+  
+  <h4>GPU Kernel · Top 10</h4>
+  <div class="scroll"><table class="rank"><thead><tr><th>排名</th><th>名称</th><th>调用次数</th><th>累计 ms</th><th>平均 ms</th><th>占比</th></tr></thead>
+  <tbody><tr><td class="mono">01</td>
+    <td>nvjet_tst_192x8_64x8_4x1_v_bz_TNT</td>
+    <td>1792</td><td>166.6</td><td>0.093</td>
+    <td class="barcell"><i style="width:43.90933194787115%"></i><b>43.9%</b></td>
+  </tr><tr><td class="mono">02</td>
+    <td>nvjet_tst_64x8_64x16_2x1_v_bz_splitK_TNT</td>
+    <td>1792</td><td>84.8</td><td>0.047</td>
+    <td class="barcell"><i style="width:22.36208277767938%"></i><b>22.4%</b></td>
+  </tr><tr><td class="mono">03</td>
+    <td>nvjet_tst_64x8_64x16_4x1_v_bz_bias_TNT</td>
+    <td>1792</td><td>24.9</td><td>0.014</td>
+    <td class="barcell"><i style="width:6.553968338529867%"></i><b>6.6%</b></td>
+  </tr><tr><td class="mono">04</td>
+    <td>nvjet_tst_384x8_64x4_2x1_v_bz_TNT</td>
+    <td>65</td><td>23.2</td><td>0.357</td>
+    <td class="barcell"><i style="width:6.110297075824659%"></i><b>6.1%</b></td>
+  </tr><tr><td class="mono">05</td>
+    <td>nvjet_tst_64x8_64x16_4x1_v_bz_TNT</td>
+    <td>1792</td><td>19.8</td><td>0.011</td>
+    <td class="barcell"><i style="width:5.219195781566945%"></i><b>5.2%</b></td>
+  </tr><tr><td class="mono">06</td>
+    <td><details class="signature"><summary>void flashinfer::BatchPrefillWithPagedKVCacheKernel&lt;flashinfer::KernelTraits&lt;(flashinfer::…</summary><code>void flashinfer::BatchPrefillWithPagedKVCacheKernel&lt;flashinfer::KernelTraits&lt;(flashinfer::MaskMode)0, 16u, 1u, 2u, 8u, 8u, 1u, 4u, (flashinfer::PosEncodingMode)0, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, int, flashinfer::DefaultAttention&lt;false, false, false, false&gt; &gt;, PagedParams&gt;(PagedParams)</code></details></td>
+    <td>1792</td><td>16.6</td><td>0.009</td>
+    <td class="barcell"><i style="width:4.38110578029298%"></i><b>4.4%</b></td>
+  </tr><tr><td class="mono">07</td>
+    <td><details class="signature"><summary>void flashinfer::norm::FusedAddRMSNormKernel&lt;8u, __nv_bfloat16&gt;(__nv_bfloat16*, __nv_bfloa…</summary><code>void flashinfer::norm::FusedAddRMSNormKernel&lt;8u, __nv_bfloat16&gt;(__nv_bfloat16*, __nv_bfloat16*, __nv_bfloat16*, unsigned int, unsigned int, unsigned int, float, float)</code></details></td>
+    <td>3640</td><td>9.239</td><td>0.003</td>
+    <td class="barcell"><i style="width:2.435325841674743%"></i><b>2.4%</b></td>
+  </tr><tr><td class="mono">08</td>
+    <td><details class="signature"><summary>void flashinfer::activation::act_and_mul_kernel&lt;__nv_bfloat16, &amp;(float silu&lt;float&gt;(float c…</summary><code>void flashinfer::activation::act_and_mul_kernel&lt;__nv_bfloat16, &amp;(float silu&lt;float&gt;(float const&amp;))&gt;(__nv_bfloat16*, __nv_bfloat16 const*, int)</code></details></td>
+    <td>1820</td><td>6.949</td><td>0.004</td>
+    <td class="barcell"><i style="width:1.8315797899075517%"></i><b>1.8%</b></td>
+  </tr><tr><td class="mono">09</td>
+    <td><details class="signature"><summary>void flashinfer::PersistentVariableLengthMergeStatesKernel&lt;8u, 16u, 8u, 4u, __nv_bfloat16,…</summary><code>void flashinfer::PersistentVariableLengthMergeStatesKernel&lt;8u, 16u, 8u, 4u, __nv_bfloat16, __nv_bfloat16, int&gt;(__nv_bfloat16*, float*, int*, __nv_bfloat16*, float*, unsigned int, unsigned int*, unsigned int)</code></details></td>
+    <td>1820</td><td>5.173</td><td>0.003</td>
+    <td class="barcell"><i style="width:1.3634644046342947%"></i><b>1.4%</b></td>
+  </tr><tr><td class="mono">10</td>
+    <td>nvjet_tst_192x208_64x4_2x1_v_bz_coopB_TNT</td>
+    <td>28</td><td>4.011</td><td>0.143</td>
+    <td class="barcell"><i style="width:1.0571916950049767%"></i><b>1.1%</b></td>
+  </tr></tbody></table></div>
+  
+</section>
+
+
+  
+  
+  <details class="config"><summary>查看运行配置</summary><pre>{
+  "concurrency": [
+    1,
+    2,
+    4
+  ],
+  "manifest": "../datasets/pope-mini/manifest.json",
+  "max_tokens": 64,
+  "path": "../models/Qwen2.5-VL-7B-Instruct",
+  "request_timeout": 180,
+  "requests": 12,
+  "startup_timeout": 600
+}</pre></details>
+</section>
+
+<section id="env" class="sheet"><div class="eyebrow">Runtime</div><h2>运行环境</h2>
+  <p class="hint">NVIDIA H100 80GB HBM3　·　Linux-5.14.0-284.25.1.el9_2.x86_64-x86_64-with-glibc2.35　·　128 CPU　·　Python 3.11.13</p>
+  <dl class="stats"><div><dt>torch</dt><dd>2.9.1</dd></div><div><dt>sglang</dt><dd>0.5.6.post3.dev1112+g2b3791ed3</dd></div><div><dt>transformers</dt><dd>4.57.1</dd></div><div><dt>diffusers</dt><dd>0.36.0</dd></div><div><dt>vprobe</dt><dd>0.1.0</dd></div><div><dt>cuDNN</dt><dd>9.16.0</dd></div></dl>
+</section>
+</div>
+<footer class="line"><a href="report.html" download>下载离线版 HTML</a><span>VProbe　 /　20261222-041211-198595</span><span>小样本用于回归检查，分数仅代表本轮样本。</span><a href="#top">回到顶部 ↑</a></footer>
+</main>
+<script type="module" src="demo.js"></script>
+</body>
+</html>
