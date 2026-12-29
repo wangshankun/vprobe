@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://wangshankun.github.io/vprobe/"><strong>在线 Demo ↗</strong></a> · <a href="examples/README.md">实测解读</a> · <a href="#技术架构">技术架构</a> · <a href="#快速开始">快速开始</a>
+  <a href="https://wangshankun.github.io/vprobe/"><strong>在线演示</strong></a> · <a href="examples/README.md">实测</a> · <a href="#技术架构">架构</a> · <a href="#快速开始">快速开始</a>
 </p>
 
 ## 单卡实测 · H100 80GB
