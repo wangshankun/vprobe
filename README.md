@@ -1,26 +1,81 @@
-# VProbe
+<p align="center">
+  <a href="https://wangshankun.github.io/vprobe/"><img src="examples/assets/vprobe.svg" width="100%" alt="VProbe · 视觉与多模态推理评测，打开在线 Demo"></a>
+</p>
+
+<p align="center">
+  <strong>一条命令，从精度验证到算子级诊断。</strong>
+</p>
+
+<p align="center">
+  <a href="https://wangshankun.github.io/vprobe/"><strong>在线 Demo ↗</strong></a> · <a href="examples/README.md">实测解读</a> · <a href="#技术架构">技术架构</a> · <a href="#快速开始">快速开始</a>
+</p>
+
+## 单卡实测 · H100 80GB
+
+**SGLang** · VBench 4 条 · POPE 48 题
+
+<p align="center">
+<a href="https://wangshankun.github.io/vprobe/">
+  <picture>
+    <source media="(max-width: 680px)" srcset="examples/assets/results-mobile.svg">
+    <img src="examples/assets/results.svg" width="100%" alt="Wan2.1 图文匹配度 0.175，平均 78.12 秒，显存峰值 37.0 GiB。Qwen2.5-VL 答对 44/48，平均 59.8 毫秒，显存峰值 64.5 GiB。下方显示各自的整卡功耗。">
+  </picture>
+</a>
+</p>
+
+<details>
+<summary><strong>Wan2.1</strong>　批量翻倍，吞吐仅提高 1.5%，整批 P95 延迟增加 100.3%</summary>
+
+正式生成每段视频用 50 步去噪，平均推理耗时 78.12 秒。DiT 去噪占记录到的阶段总时间的 **90.8%**，分母包含保存时间。另一次独立采样中，`FlashAttnFwdSm90` 占 GPU Kernel 累计时间的 **60.1%**。
+
+单独用 8 步短视频探测批量，批量从 1 提到 2 时，整批 P95 延迟从 17.37 秒升到 34.79 秒。若优先降低等待时间，建议先复测批量 1。
+
+[查看视频](https://wangshankun.github.io/vprobe/#wan21-quality) · [阶段耗时](https://wangshankun.github.io/vprobe/#wan21-perf) · [算子与 Kernel 排名](https://wangshankun.github.io/vprobe/#wan21-profile)
+
+</details>
+
+<details>
+<summary><strong>Qwen2.5-VL</strong>　图像描述并发从 1 提到 4，吞吐升至 514.4 token/s，首 Token 延迟增加 57.2 ms</summary>
+
+短问答答对 **44 / 48**，4 道错题中有 3 道来自 Adversarial 组。并发测试使用更长的图像描述请求，每档 12 次。逐词解码占该任务 GPU 阶段时间的 **94.1%**。
+
+| 并发 | 吞吐量 | 平均首 Token 延迟 | P95 请求延迟 |
+| ---: | ---: | ---: | ---: |
+| 1 | 155.0 token/s | 43.5 ms | 423.4 ms |
+| 2 | 272.3 token/s | 83.3 ms | 554.1 ms |
+| 4 | 514.4 token/s | 100.7 ms | 519.3 ms |
+
+[复核错题](https://wangshankun.github.io/vprobe/#qwen25vl-quality) · [对比并发档位](https://wangshankun.github.io/vprobe/#qwen25vl-perf) · [资源曲线](https://wangshankun.github.io/vprobe/#qwen25vl-resources)
+
+</details>
+
+<details>
+<summary>测量范围、完整数据和离线报告</summary>
+
+小样本用于快速回归。Wan 的图文匹配度取自 CLIP 特征，不能用作 VBench 官方总分。Qwen 的平均延迟来自短问答。显存峰值统计正式推理和负载测试期间的整卡采样。两条功耗曲线按各自的时间轴分段取平均，包含模型加载等阶段。
+
+[实测解读](examples/README.md) · [指标口径](#指标口径) · [离线 HTML](examples/sglang-h100/report.html) · [基线 JSON](examples/sglang-h100/report.json)
+
+在 GitHub 文件页点 **Download raw file**，用浏览器打开下载的 HTML，即可播放 4 段视频、复核 48 道题并查看资源曲线和算子排名。下载 JSON 并放在同一目录即可使用报告中的 JSON 链接。
+
+</details>
 
 ## 两类模型，四项能力
 
-| 分析工具 | 功能 | 评测内容 | 示例 |
-| --- | --- | --- | --- |
-| 开源视觉模型自动化分析工具 | 快速精度检测工具 | 以Wan2.1-T2V-1.3B为例子 生成视频，评估图文匹配度、帧间一致性和运动强度，可逐条播放复核 | [视频质量](examples/README.md#wan-quality) |
-| 开源视觉模型自动化分析工具 | 快速性能调试工具 | 文本编码、DiT 去噪、逐步耗时、VAE 解码、视频保存和批量吞吐，定位耗时最高的算子与 GPU Kernel | [视频耗时与瓶颈](examples/README.md#wan-performance) |
-| 开源多模态模型自动化分析工具 | 快速精度检测工具 | 以Qwen2.5-VL-7B-Instruct为例子 回答 POPE 问题，统计正确率、精确率、召回率、F1、幻觉率和无效回答，展示错题 | [问答得分](examples/README.md#qwen-quality) |
-| 开源多模态模型自动化分析工具 | 快速性能调试工具 | 统计首 Token 延迟、逐 Token 耗时、排队时间、预填充与解码耗时，比较并发吞吐和算子排名 | [并发与吞吐](examples/README.md#qwen-performance) |
+| 分析对象 | 快速精度检测 | 快速性能调试 |
+| --- | --- | --- |
+| **开源视觉模型**<br>Wan2.1-T2V-1.3B | [视频生成质量](examples/README.md#wan-quality)<br>图文匹配、帧间一致性、运动强度与视频回放 | [推理阶段与负载](examples/README.md#wan-performance)<br>文本编码、逐步去噪、VAE 解码、保存和批量吞吐 |
+| **开源多模态模型**<br>Qwen2.5-VL-7B-Instruct | [POPE 图文问答](examples/README.md#qwen-quality)<br>正确率、精确率、召回率、F1、幻觉率及错题 | [首 Token 与并发吞吐](examples/README.md#qwen-performance)<br>排队、预填充、逐词解码及并发对比 |
 
-默认同时执行精度检测、性能测试和资源监控。加上 `--profile` 会为每个模型另跑一次代表性请求，输出 CPU 算子与 GPU Kernel 各自的 Top 10 和 Trace。两种模型都支持历史对比、瓶颈提示及调优建议。
+VProbe 依次启动、预热和释放两个模型，记录资源用量，生成中文 HTML 和可用于历史对比的 JSON。加上 `--profile` 会单独采样代表性请求，分别列出 CPU 算子和 GPU Kernel 的 Top 10，并保存 Trace。
 
-## 查看示例报告
+## 技术架构
 
-以下是 NVIDIA H100 80GB 的实测数据。在 GitHub 上打开 [HTML 报告](examples/sglang-h100/report.html)，点击 **Download raw file**，用浏览器打开下载的文件。4 条视频、48 道问答的图片预览、资源曲线和算子排名均可离线查看。要使用页内的 JSON 链接，请将 [report.json](examples/sglang-h100/report.json) 放在同一目录。
+![VProbe CLI 管理两个 SGLang 进程组，单卡串行评测 Wan 与 Qwen，汇总质量、阶段耗时、资源及可选的算子采样，生成 HTML 和 JSON](examples/assets/architecture.svg)
 
-| 实测任务 | 质量或正确率 | 平均推理延迟 | 整卡采样显存峰值 | 最耗时阶段 |
-| --- | --- | ---: | ---: | --- |
-| Wan2.1 · 832 × 480，81 帧，50 步 | 图文匹配度 0.175，帧间一致性 0.931 | 78.12 秒/视频 | 37.0 GiB | DiT 去噪占已记录阶段的 90.8% |
-| Qwen2.5-VL · 48 道问答 | 答对 44 道，正确率 91.7%，F1 91.3% | 59.8 毫秒/题 | 64.5 GiB | 图像描述负载中解码占 GPU 时间的 94.1% |
+[CLI](vprobe/cli.py) 为每个模型创建独立的进程组。默认先用 [DiffGenerator](vprobe/engine/wan.py) 生成视频，释放后再启动 [Qwen 本机服务](vprobe/engine/qwen.py)。每完成一个模型就写一次报告。
 
-小样本用于快速回归。Wan 指标由抽帧和光流计算，不能当作 VBench 官方总分。Qwen 的问答延迟和长回答吞吐分别测量。更多数字和错题见[样例解读](examples/README.md)。
+[精度评估](vprobe/evaluation/) · [资源监控](vprobe/monitor/) · [Trace 解析](vprobe/profiler/) · [瓶颈分析与历史对比](vprobe/analysis/) · [报告生成](vprobe/report/)
 
 ## 快速开始
 

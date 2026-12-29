@@ -2,9 +2,11 @@
 
 该样例来自同一轮 `--profile` 测试，运行编号为 `20261222-041211-198595`。先运行 Wan2.1，释放显存后再启动 Qwen2.5-VL。设备为一张 NVIDIA H100 80GB。
 
-**[打开单页报告](sglang-h100/report.html)** · [查看报告 JSON](sglang-h100/report.json) · [安装和复测](../README.md)
+**[在线体验报告 ↗](https://wangshankun.github.io/vprobe/)** · [离线 HTML](sglang-h100/report.html) · [基线 JSON](sglang-h100/report.json) · [安装和复测](../README.md#快速开始)
 
-在 GitHub 文件页点击 **Download raw file**，用浏览器打开下载的 HTML，即可离线播放 4 条视频、查看图文问答、资源曲线和算子排名。点击首页的阶段名或“算子与 Kernel”可跳到对应分析。JSON 可作为历史基线，下载后放在 HTML 同目录即可使用页内链接。
+在线版展示本轮固定结果，无需安装环境或启动 GPU。可直接[播放视频](https://wangshankun.github.io/vprobe/#wan21-quality)、[复核错题](https://wangshankun.github.io/vprobe/#qwen25vl-quality)、[查看曲线](https://wangshankun.github.io/vprobe/#wan21-resources)或打印一页摘要。
+
+离线版与在线版使用同一组实测数据。在 GitHub 文件页点击 **Download raw file**，用浏览器打开下载的 HTML。4 段视频与 48 道问答的图片预览已内嵌。将 JSON 放在 HTML 同目录即可使用页内链接。
 
 ## 视觉模型 · Wan2.1-T2V-1.3B
 

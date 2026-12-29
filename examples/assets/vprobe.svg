@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 290" width="1000" height="290" role="img" aria-labelledby="ttl">
+<title id="ttl">VProbe · 视觉与多模态推理评测</title>
+<defs>
+  <clipPath id="bound"><rect width="1000" height="290" rx="18"/></clipPath>
+  <linearGradient id="ink" x2="1" y2=".45"><stop stop-color="#080d20"/><stop offset=".55" stop-color="#101936"/><stop offset="1" stop-color="#0c1530"/></linearGradient>
+  <radialGradient id="haze"><stop stop-color="#38478e" stop-opacity=".7"/><stop offset="1" stop-color="#1b2250" stop-opacity="0"/></radialGradient>
+  <linearGradient id="beam"><stop stop-color="#6654ff" stop-opacity="0"/><stop offset=".42" stop-color="#8f79ff"/><stop offset=".79" stop-color="#70f5fa"/><stop offset="1" stop-color="#5fffea" stop-opacity="0"/></linearGradient>
+  <linearGradient id="metal"><stop stop-color="#8270ff"/><stop offset=".12" stop-color="#463d96"/><stop offset=".48" stop-color="#635abf"/><stop offset=".5" stop-color="#a4a7ff"/><stop offset=".52" stop-color="#37589e"/><stop offset=".88" stop-color="#147894"/><stop offset="1" stop-color="#79ffe9"/></linearGradient>
+  <linearGradient id="glass" x2="1" y2=".55"><stop stop-color="#7566ee"/><stop offset=".36" stop-color="#43469a"/><stop offset=".73" stop-color="#233e76"/><stop offset="1" stop-color="#26788c"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#b59aff"/><stop offset=".5" stop-color="#abc9ff"/><stop offset="1" stop-color="#78ffeb"/></linearGradient>
+  <pattern id="grid" width="48" height="23" patternUnits="userSpaceOnUse"><path d="M0 0L48 23M48 0L0 23" stroke="#8bacff" stroke-width=".65" opacity=".44"/><circle cx="24" cy="11.5" r="1.25" fill="#c7d5ff" opacity=".6"/></pattern>
+  <linearGradient id="fade"><stop offset=".38"/><stop offset=".72" stop-color="white"/><stop offset="1" stop-color="#aaa"/></linearGradient>
+  <mask id="veil"><rect width="1000" height="290" fill="url(#fade)"/></mask>
+  <path id="rhombus" d="M-151 -5L-12 -72Q0 -78 12 -72L151 -5Q161 0 151 5L12 72Q0 78 -12 72L-151 5Q-161 0 -151 -5Z"/>
+  <g id="layer" stroke-linejoin="round">
+    <path d="M-156 0v9q0 3 5 5L-12 81Q0 87 12 81L151 14Q156 12 156 9V0Z" fill="url(#metal)" stroke="url(#edge)"/>
+    <use href="#rhombus" fill="url(#glass)" stroke="url(#edge)" stroke-width="1.8"/>
+    <use href="#rhombus" transform="scale(.93)" fill="#101c48" stroke="#787ffc"/>
+    <use href="#rhombus" transform="scale(.93)" fill="url(#grid)" opacity=".8"/>
+  </g>
+  <g id="pin"><circle r="7" fill="#5abfff" opacity=".22"/><circle r="3" fill="#affff6"/></g>
+  <path id="wire" d="M422 301L605 213L740 213L1020 78" stroke="url(#beam)" fill="none" stroke-width="1.35"/>
+  <g id="bus"><use href="#wire"/><use href="#wire" y="7"/><use href="#wire" y="14"/><use href="#wire" y="21"/></g>
+  <path id="v" d="M0 0H15L41 50 33 66Z" fill="#9283ff"/>
+  <g id="mark"><use href="#v"/><path d="M33 66L66 0H51L25.5 51Z" fill="#6bfce1"/><path d="M24 0H42L33 18Z" fill="#f1f5ff"/></g>
+</defs>
+<g clip-path="url(#bound)">
+<rect width="1000" height="290" rx="18" fill="url(#ink)"/>
+<ellipse cx="739" cy="174" rx="353" ry="235" fill="url(#haze)"/>
+<rect width="1000" height="290" fill="url(#grid)" opacity=".42" mask="url(#veil)"/>
+<use href="#bus" y="-40"/><use href="#bus" y="22"/><use href="#bus" y="-148" opacity=".55"/>
+<path d="M488 8L982 245M453 55L939 288M524 0L1000 228M465 154L786 0" fill="none" stroke="url(#beam)" stroke-dasharray="3 5" opacity=".8"/>
+<use href="#pin" x="555" y="197"/><use href="#pin" x="926" y="83"/><use href="#pin" x="963" y="198"/>
+<g transform="translate(738 145)">
+ <ellipse cx="0" cy="23" rx="236" ry="107" fill="none" stroke="#b2befa" stroke-width=".9" stroke-dasharray="3 6" opacity=".55"/>
+ <ellipse cx="0" cy="49" rx="171" ry="81" fill="#020621" opacity=".55"/>
+ <use href="#layer" y="42"/>
+ <use href="#layer" y="0"/>
+ <use href="#layer" y="-42"/>
+ <g transform="translate(0 -42)">
+  <use href="#rhombus" transform="scale(.77)" fill="url(#glass)" fill-opacity=".56" stroke="url(#edge)" stroke-width="1.3"/>
+  <use href="#rhombus" transform="scale(.62)" fill="#111b44" stroke="#67cde2" stroke-width=".8"/>
+  <g transform="matrix(1.29 0 0 .89 -42.57 -24)"><use href="#mark"/></g>
+  <use href="#pin" x="132"/><use href="#pin" x="-132"/>
+ </g>
+ <path d="M-131 -36V80M131 -36V80M0 41V135M0 -132v17" stroke="#ccf9ff" stroke-dasharray="2 5" opacity=".6"/>
+ <use href="#pin" x="0" y="41"/><use href="#pin" x="0" y="83"/><use href="#pin" x="0" y="125"/>
+</g>
+<g font-family="Arial, Helvetica, sans-serif">
+ <path d="M55 58h35" stroke="#68ffe0" stroke-width="2.5"/>
+ <text x="104" y="63" font-family="monospace" font-size="16" font-weight="600" letter-spacing="2.6" fill="#89f2e4">INFERENCE ANALYTICS</text>
+ <text x="49" y="165" font-size="100" font-weight="700" letter-spacing="-5.5" fill="#fcfdff">VProbe</text>
+ <text x="54" y="224" fill="#dae4ff" font-size="32" font-weight="500" letter-spacing="2.3" font-family="PingFang SC,Microsoft YaHei,sans-serif">视觉与多模态推理评测</text>
+</g>
+</g></svg>
